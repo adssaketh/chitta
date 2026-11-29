@@ -10,6 +10,7 @@
 - Back swipe (D303): finishing a swipe no longer stalls then jumps; the swing carries on smoothly from where your finger left it.
 - Back and open (D304): the screen now swings fully edge-on before it disappears (and arrives from edge-on), so it no longer pops away at the end.
 - Fixed deposit sheet (D305): it now scrolls when it is taller than the screen, so Delete is reachable.
+- Undo bar (D306): swipe it sideways to dismiss it instead of waiting out the 10 seconds.
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

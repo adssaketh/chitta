@@ -98,7 +98,21 @@ fun AppRoot(vms: AppViewModels, hidden: Boolean = false, onToggleHide: () -> Uni
         val undo by vms.root.undo.current.collectAsState()
         undo?.let { item ->
             MessageBarSlot {
-                MessageBar(item.message, actionLabel = "Undo", onAction = { vms.root.undo.undo() })
+                // Swipe the bar sideways to dismiss it before the 10 seconds are up (D306). It follows the finger and slides back if let go early.
+                var dragX by androidx.compose.runtime.remember(item) { mutableStateOf(0f) }
+                val dismissAt = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
+                Box(
+                    Modifier
+                        .graphicsLayer { translationX = dragX; alpha = 1f - (kotlin.math.abs(dragX) / (dismissAt * 3f)).coerceIn(0f, 0.6f) }
+                        .pointerInput(item) {
+                            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                onDragEnd = { if (kotlin.math.abs(dragX) > dismissAt) vms.root.undo.dismiss() else dragX = 0f },
+                                onDragCancel = { dragX = 0f },
+                            ) { change, amount -> change.consume(); dragX += amount }
+                        },
+                ) {
+                    MessageBar(item.message, actionLabel = "Undo", onAction = { vms.root.undo.undo() })
+                }
             }
         }
         DatePickHost()

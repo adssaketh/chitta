@@ -34,5 +34,11 @@ class UndoCenter @Inject constructor() {
         scope.launch { item.undo() }
     }
 
+    /** Swiped away: the bar goes, the change stays done and can no longer be undone from here. */
+    fun dismiss() {
+        _current.value = null
+        timer?.cancel()
+    }
+
     companion object { const val UNDO_WINDOW_MS = 10_000L }
 }
