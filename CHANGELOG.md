@@ -8,6 +8,7 @@
 - Polish (D300): the two screens no longer fade through each other and the 3D no longer stretches text; softer curve, longer swing. Jitter fix (D301): the bottom bar and the add button no longer pop in or out at the start of a swing, which resized the screen mid-animation.
 - Back follows your finger (D302): swipe Back and the screen swings out with it; let go early and it springs back. Home stays alive under an opened screen, so Back no longer rebuilds it and Home keeps its scroll position. Needs the phone's gesture navigation (button navigation just plays the same swing).
 - Back swipe (D303): finishing a swipe no longer stalls then jumps; the swing carries on smoothly from where your finger left it.
+- Back and open (D304): the screen now swings fully edge-on before it disappears (and arrives from edge-on), so it no longer pops away at the end.
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

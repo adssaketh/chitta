@@ -55,12 +55,12 @@ fun MetroScreens(
         while (layers.size > want.size) {
             val top = layers.last()
             if (motion) {
-                val remaining = 1f - top.away.value
+                val remaining = (Motion.AwayGone - top.away.value) / Motion.AwayGone
                 if (remaining < 1f) {
                     // Finishing a swipe: eases in from the held pose, no sudden jump (D303).
-                    top.away.animateTo(1f, tween((Motion.BackCommitMillis * (0.5f + remaining)).toInt(), easing = Motion.BackCommitEasing))
+                    top.away.animateTo(Motion.AwayGone, tween((Motion.BackCommitMillis * (0.5f + remaining)).toInt(), easing = Motion.BackCommitEasing))
                 } else {
-                    top.away.animateTo(1f, tween(Motion.TurnstileOutMillis, easing = Motion.TurnstileEasing))
+                    top.away.animateTo(Motion.AwayGone, tween(Motion.TurnstileOutMillis, easing = Motion.TurnstileEasing))
                 }
             }
             layers.removeAt(layers.lastIndex)
@@ -68,7 +68,7 @@ fun MetroScreens(
         for (i in want.indices) if (i < layers.size && layers[i].key != want[i]) layers[i] = Layer(want[i], 0f)
         // Open: the new screen swings in.
         while (layers.size < want.size) {
-            val layer = Layer(want[layers.size], if (motion) 1f else 0f)
+            val layer = Layer(want[layers.size], if (motion) Motion.AwayGone else 0f)
             layers.add(layer)
             if (motion) layer.away.animateTo(0f, tween(Motion.TurnstileInMillis, easing = Motion.TurnstileEasing))
         }
@@ -80,7 +80,7 @@ fun MetroScreens(
         val top = layers.lastOrNull()
         try {
             events.collect { e ->
-                if (motion && top != null && layers.size > 1) top.away.snapTo(e.progress * Motion.BackFollow)
+                if (motion && top != null && layers.size > 1) top.away.snapTo(e.progress * Motion.BackFollow * Motion.AwayGone)
             }
         } catch (c: CancellationException) {
             // Let go early: the screen springs back.
@@ -104,7 +104,7 @@ fun MetroScreens(
                         .graphicsLayer {
                             cameraDistance = Motion.cameraDistancePx(size.width)
                             // How far this screen has been pushed back by the one above it (0 when nothing is above).
-                            val behind = 1f - (above?.away?.value ?: 1f)
+                            val behind = 1f - (above?.away?.value ?: 1f).coerceIn(0f, 1f)
                             if (isTop) {
                                 transformOrigin = TransformOrigin(0f, 0.5f)
                                 rotationY = -Motion.TurnstileDegrees * layer.away.value
@@ -115,7 +115,7 @@ fun MetroScreens(
                         }
                         .drawWithContent {
                             drawContent()
-                            val behind = 1f - (above?.away?.value ?: 1f)
+                            val behind = 1f - (above?.away?.value ?: 1f).coerceIn(0f, 1f)
                             if (behind > 0f) drawRect(scrim.copy(alpha = scrim.alpha * behind))
                         }
                         .background(page)
