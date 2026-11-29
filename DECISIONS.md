@@ -426,3 +426,4 @@ Master section 7 lists both. Decided with the user on 13 Nov 2026: Ping already 
 - The scheme is mapped onto `ChittaColors` (`ExpressiveColors.kt`) so every existing component recolours untouched; Paper and Ink are not changed.
 - Custom accent is ignored in Expressive (wallpaper colours win). Component gallery keeps its three buttons so design snapshots do not change.
 - Follows the phone's light/dark; system bar icons follow the same result.
+| D303 | Back swipe stalled then jumped | After release the held pose now eases in from rest (0.4,0,0.2,1) over about 260 ms instead of a fast-start curve with a 140 ms floor; the follow maps to 90% of the swing (was 80%) so the remainder is short. The system's delay between release and commit cannot be removed from the app. |

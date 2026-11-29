@@ -56,7 +56,12 @@ fun MetroScreens(
             val top = layers.last()
             if (motion) {
                 val remaining = 1f - top.away.value
-                top.away.animateTo(1f, tween((Motion.TurnstileOutMillis * remaining).toInt().coerceAtLeast(140), easing = Motion.TurnstileEasing))
+                if (remaining < 1f) {
+                    // Finishing a swipe: eases in from the held pose, no sudden jump (D303).
+                    top.away.animateTo(1f, tween((Motion.BackCommitMillis * (0.5f + remaining)).toInt(), easing = Motion.BackCommitEasing))
+                } else {
+                    top.away.animateTo(1f, tween(Motion.TurnstileOutMillis, easing = Motion.TurnstileEasing))
+                }
             }
             layers.removeAt(layers.lastIndex)
         }
