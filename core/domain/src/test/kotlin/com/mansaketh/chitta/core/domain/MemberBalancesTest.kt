@@ -14,6 +14,13 @@ class MemberBalancesTest {
         assertEquals(14_228_900L, back.totalPaise)
     }
 
+    @Test fun spendingAccountsAreSummedSeparately() {
+        val rows = listOf(SharedAccountBalance("HDFC", 100_000L, true), SharedAccountBalance("SBI", 50_000L), SharedAccountBalance("Cash", 2_500L, true))
+        val back = MemberBalancesWire.fromMap("u1", MemberBalancesWire.toMap("P", rows, 1L))!!
+        assertEquals(102_500L, back.spendingPaise)
+        assertEquals(152_500L, back.totalPaise)
+    }
+
     @Test fun badRowsAreSkippedAndNumbersMayComeBackAsInt() {
         val data = mapOf<String, Any?>(
             "name" to "  ", "updatedMs" to 5,

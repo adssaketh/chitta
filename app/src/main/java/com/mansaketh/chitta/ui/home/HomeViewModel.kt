@@ -113,6 +113,8 @@ class HomeViewModel @Inject constructor(
     netWorthInputs: NetWorthInputs,
     private val clock: Clock,
     intake: com.mansaketh.chitta.intake.IntakeStore,
+    /** Other members' balances, for the household line on the Cash check sheet (D309). */
+    val household: com.mansaketh.chitta.cloud.HouseholdBalances,
 ) : ViewModel() {
     /** Bank messages waiting for a look (the bell on Home). */
     val waiting: kotlinx.coroutines.flow.StateFlow<Int> = intake.pendingCount

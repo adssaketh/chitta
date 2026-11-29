@@ -270,7 +270,7 @@ fun HomeScreen(
             "Budget on Home", ui.budgetOptions.map { Choice(it.name, it.id, selected = it.id == ui.hero?.budget?.id) },
             onPick = { vm.pickBudget(it); sheet = null }, onDismiss = { sheet = null },
         )
-        "explain" -> ExplainSheet(ui, onDismiss = { sheet = null })
+        "explain" -> ExplainSheet(ui, vm.household.state.collectAsState().value, onDismiss = { sheet = null })
     }
 }
 
@@ -343,7 +343,7 @@ private fun Muted(text: String) = Text(text, style = ChittaTheme.type.body, colo
  * (budget, spent, bills, then the Cash check as a note), or the Cash check on its own when it leads or there is no budget.
  */
 @Composable
-private fun ExplainSheet(ui: HomeUi, onDismiss: () -> Unit) {
+private fun ExplainSheet(ui: HomeUi, household: com.mansaketh.chitta.cloud.HouseholdBalances.State, onDismiss: () -> Unit) {
     val hero = ui.hero
     val cash = ui.cash
     val safeLayout = hero != null && ui.choice?.hero != Hero.CashCheck
@@ -352,7 +352,7 @@ private fun ExplainSheet(ui: HomeUi, onDismiss: () -> Unit) {
         Column(Modifier.heightIn(max = sheetMax(Dimens.SheetMaxFraction)).verticalScroll(rememberScrollState())) {
             when {
                 safeLayout && hero != null -> SafeToSpendBody(ui, hero)
-                cash != null -> CashCheckBody(ui, cash)
+                cash != null -> CashCheckBody(ui, cash, household)
                 else -> Muted("Set a budget in Plan, or mark spending accounts in Customise Home.")
             }
         }
@@ -413,7 +413,7 @@ private fun SafeToSpendBody(ui: HomeUi, hero: HeroData) {
 
 /** The Cash check on its own: when it leads Home (no budget, "cash check first", or lower than Safe to spend). Same rows and rules as page 14. */
 @Composable
-private fun CashCheckBody(ui: HomeUi, cash: CashCheck) {
+private fun CashCheckBody(ui: HomeUi, cash: CashCheck, household: com.mansaketh.chitta.cloud.HouseholdBalances.State) {
     val c = ChittaTheme.colors
     val hero = ui.hero
     val sinking = !cash.sinking.isZero
@@ -428,6 +428,19 @@ private fun CashCheckBody(ui: HomeUi, cash: CashCheck) {
     if (sinking) ListRow("Set aside in sinking funds", trailing = { SignedAmount(cash.sinking, "–") }, rule = false)
     InkRule()
     ListRow("Cash check", trailing = { AmountText(cash.value, style = ChittaTheme.type.amountTile, roundToRupee = true) }, rule = false)
+    // Household together (D309): everyone's "for spending" accounts added up, yours included. Others' bills and goals are not known here, so
+    // theirs are not taken off. Only while the owner shows balances and somebody else has shared theirs.
+    if (household.on && household.members.isNotEmpty()) {
+        Spacer(Modifier.height(Dimens.Gap4))
+        Section("Household together")
+        household.members.forEach { m ->
+            ListRow(m.name, meta = "Spending accounts", trailing = { AmountText(Paise(m.spendingPaise), style = ChittaTheme.type.amountRow, roundToRupee = true) })
+        }
+        ListRow("You", meta = "Spending accounts", trailing = { AmountText(cash.balances, style = ChittaTheme.type.amountRow, roundToRupee = true) })
+        InkRule()
+        ListRow("Everyone's spending accounts", trailing = { AmountText(Paise(cash.balances.value + household.members.sumOf { it.spendingPaise }), style = ChittaTheme.type.amountTile, roundToRupee = true) }, rule = false)
+        Note("Bills and goal savings are not taken off for the others.")
+    }
     if (ui.cashStale) Row(verticalAlignment = Alignment.CenterVertically) {
         Stamp("Estimate", tone = StampTone.Attention)
         Spacer(Modifier.width(Dimens.Gap2))

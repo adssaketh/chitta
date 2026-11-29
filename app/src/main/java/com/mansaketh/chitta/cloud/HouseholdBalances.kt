@@ -40,6 +40,7 @@ class HouseholdBalances @Inject constructor(
     private val household: HouseholdPrefs,
     private val accounts: AccountRepository,
     private val ledger: LedgerRepository,
+    private val prefs: com.mansaketh.chitta.data.UiPrefs,
     private val clock: Clock,
 ) {
     /** [on]: the owner has the switch on and this phone is in a household, so the section is shown. */
@@ -74,10 +75,10 @@ class HouseholdBalances @Inject constructor(
 
     private suspend fun run(hid: String, uid: String) = coroutineScope {
         launch {
-            combine(accounts.observeAll(), ledger.observeAll()) { accs, entries ->
+            combine(accounts.observeAll(), ledger.observeAll(), prefs.cashAccounts) { accs, entries, spend ->
                 val bal = Balances.balances(entries)
                 accs.filter { !it.archived && (it.currency ?: "INR").equals("INR", ignoreCase = true) }.sortedBy { it.sortOrder }
-                    .map { SharedAccountBalance(it.name, (bal[it.id]?.value ?: 0L)) }
+                    .map { SharedAccountBalance(it.name, (bal[it.id]?.value ?: 0L), it.id in spend) }
             }.distinctUntilChanged().debounce(QUIET_MS).collect { rows ->
                 val name = household.state.value.nickname.ifBlank { fb.displayName ?: "Member" }
                 try {
