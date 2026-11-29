@@ -25,6 +25,7 @@ class ChittaApp : Application() {
     @Inject lateinit var cloudBackup: com.mansaketh.chitta.cloud.CloudBackupService
     @Inject lateinit var householdSync: com.mansaketh.chitta.cloud.HouseholdSync
     @Inject lateinit var householdSharedItems: com.mansaketh.chitta.cloud.HouseholdSharedItems
+    @Inject lateinit var householdBalances: com.mansaketh.chitta.cloud.HouseholdBalances
     @Inject lateinit var personalSync: com.mansaketh.chitta.cloud.PersonalSync
     @Inject lateinit var plan: com.mansaketh.chitta.core.database.PlanRepository
     @Inject lateinit var categories: com.mansaketh.chitta.core.database.CategoryRepository
@@ -56,6 +57,7 @@ class ChittaApp : Application() {
         // Entry sharing (Phase 9b step 3): follows the household and the sharing choice; does nothing until the person has chosen what to share.
         householdSync.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
         householdSharedItems.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
+        householdBalances.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
         // Sync between this person's phones (Phase 9c part 2): after edits, when the app comes to the front, and hourly while it is closed.
         // Does nothing until Google is signed in.
         com.mansaketh.chitta.cloud.PersonalSyncScheduler.schedule(this)

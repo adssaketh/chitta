@@ -9,6 +9,7 @@
 - Back follows your finger (D302): swipe Back and the screen swings out with it; let go early and it springs back. Home stays alive under an opened screen, so Back no longer rebuilds it and Home keeps its scroll position. Needs the phone's gesture navigation (button navigation just plays the same swing).
 - Back swipe (D303): finishing a swipe no longer stalls then jumps; the swing carries on smoothly from where your finger left it.
 - Back and open (D304): the screen now swings fully edge-on before it disappears (and arrives from edge-on), so it no longer pops away at the end.
+- Members' balances (D307, D308): with the owner's switch on, each person's account balances show under Accounts, with a Household together total. Needs one Firestore rule added once (docs/HOUSEHOLD_BALANCES_RULES.md).
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

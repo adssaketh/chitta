@@ -62,6 +62,7 @@ private sealed interface AccSheet {
 fun AccountsScreen(vm: ManageViewModel, onBack: () -> Unit, onTransfer: () -> Unit, onOpenFunds: () -> Unit = {}, onOpenAssets: () -> Unit = {}) {
     val ui by vm.ui.collectAsState()
     val sharedViews = com.mansaketh.chitta.ui.household.rememberSharedViews(vm.shared, ui.zone)
+    val memberBalances by vm.balances.state.collectAsState()
     val c = ChittaTheme.colors
     var sheet by remember { mutableStateOf<AccSheet>(AccSheet.None) }
     var showArchived by remember { mutableStateOf(false) }
@@ -91,6 +92,8 @@ fun AccountsScreen(vm: ManageViewModel, onBack: () -> Unit, onTransfer: () -> Un
                 if (ui.loading) item { LoadingPlaceholder() }
                 if (!ui.loading && live.isEmpty()) item { EmptyState(FeatureIcons.tab(TabKey.Accounts), null, "No accounts yet. Add one to start.", "Add an account", { sheet = AccSheet.Add }) }
                 items(live.filter { ui.cards[it.id] == null }, key = { it.id }) { a -> AccountRow(a, ui.balances[a.id] ?: Paise.ZERO, ui, null) { sheet = AccSheet.Actions(a) } }
+                // Members' balances (D307): only while the owner has "Show account balances to members" on.
+                com.mansaketh.chitta.ui.household.memberBalancesSection(memberBalances, total)
                 // Cards (PDF p.32): a bordered panel per card with the statement, what is outstanding and the limit used.
                 if (ui.cards.isNotEmpty()) {
                     item { Section("Cards") }
