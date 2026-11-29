@@ -28,6 +28,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
@@ -105,7 +106,7 @@ fun AppRoot(vms: AppViewModels, hidden: Boolean = false, onToggleHide: () -> Uni
                     Modifier
                         .graphicsLayer { translationX = dragX; alpha = 1f - (kotlin.math.abs(dragX) / (dismissAt * 3f)).coerceIn(0f, 0.6f) }
                         .pointerInput(item) {
-                            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                            detectHorizontalDragGestures(
                                 onDragEnd = { if (kotlin.math.abs(dragX) > dismissAt) vms.root.undo.dismiss() else dragX = 0f },
                                 onDragCancel = { dragX = 0f },
                             ) { change, amount -> change.consume(); dragX += amount }
