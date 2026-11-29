@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -209,77 +210,116 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                     }
                 },
             ) {
-                when {
-                    top == null -> AnimatedContent(
-                        targetState = tab,
+                // Opening or closing a detail screen (D296, Windows Phone style): the new screen swings in on its left edge while the one under it
+                // steps back and dims; back reverses it. Tab changes keep their own slide below. Off with Animations / "Remove animations".
+                val pushing = remember { booleanArrayOf(true) }
+                AnimatedContent(
+                    targetState = stack,
+                    transitionSpec = {
+                        pushing[0] = targetState.size >= initialState.size
+                        androidx.compose.animation.ContentTransform(
+                            androidx.compose.animation.EnterTransition.None, androidx.compose.animation.ExitTransition.None,
+                            if (pushing[0]) 1f else 0f, null,
+                        )
+                    },
+                    label = "screens",
+                ) { shownStack ->
+                    val shownTop = shownStack.lastOrNull()
+                    val isUpper = if (pushing[0]) shownStack.size >= stack.size else shownStack.size > stack.size
+                    val turn by transition.animateFloat(
                         transitionSpec = {
-                            if (!motion) {
-                                androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                            if (targetState == androidx.compose.animation.EnterExitState.Visible) tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileInMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)
+                            else tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileOutMillis, easing = androidx.compose.animation.core.FastOutLinearInEasing)
+                        },
+                        label = "screenTurn",
+                    ) { state -> if (!motion || state == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
+                    Box(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            val m = com.mansaketh.chitta.core.design.theme.Motion
+                            cameraDistance = m.CameraDistanceDp * density
+                            if (isUpper) {
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                                rotationY = -m.TurnstileDegrees * turn
+                                alpha = 1f - turn
                             } else {
-                                val dir = if (tabOrder.indexOf(targetState) >= tabOrder.indexOf(initialState)) 1 else -1
-                                (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { dir * it / 8 } + fadeIn(tween(220, delayMillis = 40))) togetherWith
-                                    (slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { -dir * it / 8 } + fadeOut(tween(140)))
+                                translationX = m.BehindShiftDp * density * turn
+                                alpha = 1f - (1f - m.BehindAlpha) * turn
                             }
                         },
-                        label = "tabs",
-                    ) { shownTab -> when (shownTab) {
-                        TabKey.Home.key -> HomeScreen(
-                            vms.home, hidden, onToggleHide,
-                            onOpenEntry = { push("detail:$it") }, onOpenBudget = { push("budget:$it") }, onOpenGoal = { push("goal:$it") }, onOpenLoan = { push("loan:$it") },
-                            onOpenPlan = { tabChoice = TabKey.Plan.key; planTab = 3 }, onOpenLedger = { tabChoice = TabKey.Ledger.key }, onCustomise = { push("customise") },
-                            onOpenReview = { push("month-review") }, onOpenBell = { push("intake") },
-                        )
-                        TabKey.Ledger.key -> LedgerScreen(vms.ledger, onOpen = { push("detail:$it") }, onAdd = { openAdd() }, onBringIn = { push("intake") })
-                        TabKey.Insights.key -> InsightsScreen(vms.insights, onOpenEntry = { push("detail:$it") })
-                        TabKey.Accounts.key -> AccountsScreen(vms.manage, onBack = { tabChoice = "" }, onTransfer = { openAdd(EntryType.Transfer) }, onOpenFunds = { push("mutual-funds") }, onOpenAssets = { push("assets") })
-                        TabKey.Plan.key -> PlanScreen(vms.plan, planTab, { planTab = it }, { push(it) }, { planSheet = it })
-                        TabKey.Budgets.key -> PlanScreen(vms.plan, 0, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
-                        TabKey.Goals.key -> PlanScreen(vms.plan, 1, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
-                        TabKey.Loans.key -> PlanScreen(vms.plan, 2, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
-                        TabKey.Bills.key -> PlanScreen(vms.plan, 3, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
-                        else -> {
-                            val manageUi by vms.manage.ui.collectAsState()
-                            val ledgerUi by vms.ledger.ui.collectAsState()
-                            MoreScreen(
-                                moreOrder,
-                                open = { item -> push(item.key) },
-                                onGallery = if (extra != null) ({ push("gallery") }) else null,
-                                counts = mapOf(MoreItem.Accounts to manageUi.accounts.size, MoreItem.Categories to manageUi.categories.size),
-                                entryCount = ledgerUi.totalEntries,
-                                sinceMs = ledgerUi.byId.values.minOfOrNull { it.dateMs },
+                    ) {
+                    when {
+                            shownTop == null -> AnimatedContent(
+                                targetState = tab,
+                                transitionSpec = {
+                                    if (!motion) {
+                                        androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                    } else {
+                                        val dir = if (tabOrder.indexOf(targetState) >= tabOrder.indexOf(initialState)) 1 else -1
+                                        (slideInHorizontally(tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileInMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)) { dir * it / 8 } + fadeIn(tween(220, delayMillis = 40))) togetherWith
+                                            (slideOutHorizontally(tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileOutMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)) { -dir * it / 8 } + fadeOut(tween(140)))
+                                    }
+                                },
+                                label = "tabs",
+                            ) { shownTab -> when (shownTab) {
+                                TabKey.Home.key -> HomeScreen(
+                                    vms.home, hidden, onToggleHide,
+                                    onOpenEntry = { push("detail:$it") }, onOpenBudget = { push("budget:$it") }, onOpenGoal = { push("goal:$it") }, onOpenLoan = { push("loan:$it") },
+                                    onOpenPlan = { tabChoice = TabKey.Plan.key; planTab = 3 }, onOpenLedger = { tabChoice = TabKey.Ledger.key }, onCustomise = { push("customise") },
+                                    onOpenReview = { push("month-review") }, onOpenBell = { push("intake") },
+                                )
+                                TabKey.Ledger.key -> LedgerScreen(vms.ledger, onOpen = { push("detail:$it") }, onAdd = { openAdd() }, onBringIn = { push("intake") })
+                                TabKey.Insights.key -> InsightsScreen(vms.insights, onOpenEntry = { push("detail:$it") })
+                                TabKey.Accounts.key -> AccountsScreen(vms.manage, onBack = { tabChoice = "" }, onTransfer = { openAdd(EntryType.Transfer) }, onOpenFunds = { push("mutual-funds") }, onOpenAssets = { push("assets") })
+                                TabKey.Plan.key -> PlanScreen(vms.plan, planTab, { planTab = it }, { push(it) }, { planSheet = it })
+                                TabKey.Budgets.key -> PlanScreen(vms.plan, 0, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
+                                TabKey.Goals.key -> PlanScreen(vms.plan, 1, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
+                                TabKey.Loans.key -> PlanScreen(vms.plan, 2, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
+                                TabKey.Bills.key -> PlanScreen(vms.plan, 3, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })
+                                else -> {
+                                    val manageUi by vms.manage.ui.collectAsState()
+                                    val ledgerUi by vms.ledger.ui.collectAsState()
+                                    MoreScreen(
+                                        moreOrder,
+                                        open = { item -> push(item.key) },
+                                        onGallery = if (extra != null) ({ push("gallery") }) else null,
+                                        counts = mapOf(MoreItem.Accounts to manageUi.accounts.size, MoreItem.Categories to manageUi.categories.size),
+                                        entryCount = ledgerUi.totalEntries,
+                                        sinceMs = ledgerUi.byId.values.minOfOrNull { it.dateMs },
+                                    )
+                                }
+                            } }
+                            shownTop.startsWith("detail:") -> EntryDetailScreen(vms.detail, shownTop.removePrefix("detail:"), onBack = ::pop, plan = vms.plan)
+                            shownTop.startsWith("budget:") -> BudgetDetailScreen(vms.plan, shownTop.removePrefix("budget:"), ::pop, { planSheet = "edit-budget:" + shownTop.removePrefix("budget:") })
+                            shownTop.startsWith("goal:") -> GoalDetailScreen(vms.plan, shownTop.removePrefix("goal:"), ::pop, { planSheet = "edit-goal:" + shownTop.removePrefix("goal:") }, { push("detail:$it") })
+                            shownTop.startsWith("loan:") -> LoanDetailScreen(vms.plan, shownTop.removePrefix("loan:"), ::pop, { planSheet = "edit-loan:" + shownTop.removePrefix("loan:") }, { push("detail:$it") })
+                            shownTop.startsWith("history:") -> EntryHistoryScreen(vms.detail, shownTop.removePrefix("history:"), onBack = ::pop)
+                            shownTop == "customise" -> CustomiseScreen(vms.home, onBack = ::pop)
+                            shownTop == "month-review" -> com.mansaketh.chitta.ui.insights.MonthReviewScreen(vms.insights, onBack = ::pop)
+                            shownTop == "accounts" -> AccountsScreen(vms.manage, onBack = ::pop, onTransfer = { openAdd(EntryType.Transfer) }, onOpenFunds = { push("mutual-funds") }, onOpenAssets = { push("assets") })
+                            shownTop == "assets" -> com.mansaketh.chitta.ui.assets.AssetsScreen(vms.assets, onBack = ::pop)
+                            shownTop == "mutual-funds" -> com.mansaketh.chitta.ui.manage.MutualFundsScreen(vms.manage, onBack = ::pop)
+                            shownTop == "categories" -> CategoriesScreen(vms.manage, onBack = ::pop)
+                            shownTop == "import" -> ImportScreen(vms.imports, onBack = { vms.imports.reset(); pop() }, onFinished = { vms.imports.reset(); stack = emptyList() })
+                            shownTop == "settings" -> com.mansaketh.chitta.ui.settings.SettingsScreen(vms.settings, onBack = ::pop, onOpen = { push(it) })
+                            shownTop == "cloud-backup" -> com.mansaketh.chitta.ui.cloud.CloudBackupScreen(
+                                vms.cloud, onBack = ::pop,
+                                // A file from Drive that may be a Paddhu backup goes through the same preview and approval as a file you pick.
+                                onPaddhuFile = { f -> vms.imports.pick(android.net.Uri.fromFile(f)); push("import") },
                             )
-                        }
-                    } }
-                    top.startsWith("detail:") -> EntryDetailScreen(vms.detail, top.removePrefix("detail:"), onBack = ::pop, plan = vms.plan)
-                    top.startsWith("budget:") -> BudgetDetailScreen(vms.plan, top.removePrefix("budget:"), ::pop, { planSheet = "edit-budget:" + top.removePrefix("budget:") })
-                    top.startsWith("goal:") -> GoalDetailScreen(vms.plan, top.removePrefix("goal:"), ::pop, { planSheet = "edit-goal:" + top.removePrefix("goal:") }, { push("detail:$it") })
-                    top.startsWith("loan:") -> LoanDetailScreen(vms.plan, top.removePrefix("loan:"), ::pop, { planSheet = "edit-loan:" + top.removePrefix("loan:") }, { push("detail:$it") })
-                    top.startsWith("history:") -> EntryHistoryScreen(vms.detail, top.removePrefix("history:"), onBack = ::pop)
-                    top == "customise" -> CustomiseScreen(vms.home, onBack = ::pop)
-                    top == "month-review" -> com.mansaketh.chitta.ui.insights.MonthReviewScreen(vms.insights, onBack = ::pop)
-                    top == "accounts" -> AccountsScreen(vms.manage, onBack = ::pop, onTransfer = { openAdd(EntryType.Transfer) }, onOpenFunds = { push("mutual-funds") }, onOpenAssets = { push("assets") })
-                    top == "assets" -> com.mansaketh.chitta.ui.assets.AssetsScreen(vms.assets, onBack = ::pop)
-                    top == "mutual-funds" -> com.mansaketh.chitta.ui.manage.MutualFundsScreen(vms.manage, onBack = ::pop)
-                    top == "categories" -> CategoriesScreen(vms.manage, onBack = ::pop)
-                    top == "import" -> ImportScreen(vms.imports, onBack = { vms.imports.reset(); pop() }, onFinished = { vms.imports.reset(); stack = emptyList() })
-                    top == "settings" -> com.mansaketh.chitta.ui.settings.SettingsScreen(vms.settings, onBack = ::pop, onOpen = { push(it) })
-                    top == "cloud-backup" -> com.mansaketh.chitta.ui.cloud.CloudBackupScreen(
-                        vms.cloud, onBack = ::pop,
-                        // A file from Drive that may be a Paddhu backup goes through the same preview and approval as a file you pick.
-                        onPaddhuFile = { f -> vms.imports.pick(android.net.Uri.fromFile(f)); push("import") },
-                    )
-                    top == "sync" -> com.mansaketh.chitta.ui.sync.SyncScreen(vms.sync, onBack = ::pop)
-                    top == "household" -> com.mansaketh.chitta.ui.household.HouseholdScreen(vms.household, onBack = ::pop, onOpen = { push(it) })
-                    top == "household-spent" -> com.mansaketh.chitta.ui.household.WhoSpentScreen(vms.household, onBack = ::pop)
-                    top == "restore-points" -> com.mansaketh.chitta.ui.settings.RestorePointsScreen(vms.settings, onBack = ::pop)
-                    top == "automation" -> com.mansaketh.chitta.ui.automation.AutomationScreen(vms.automation, onBack = ::pop)
-                    top == "rules" -> com.mansaketh.chitta.ui.rules.RulesScreen(vms.rules, onBack = ::pop)
-                    top == "intake" -> com.mansaketh.chitta.ui.intake.IntakeScreen(vms.intake, onBack = ::pop)
-                    top == "csv-import" -> com.mansaketh.chitta.ui.imports.CsvImportScreen(vms.csvImport, onBack = ::pop)
-                    top == "gallery" -> extra?.invoke(::pop)
+                            shownTop == "sync" -> com.mansaketh.chitta.ui.sync.SyncScreen(vms.sync, onBack = ::pop)
+                            shownTop == "household" -> com.mansaketh.chitta.ui.household.HouseholdScreen(vms.household, onBack = ::pop, onOpen = { push(it) })
+                            shownTop == "household-spent" -> com.mansaketh.chitta.ui.household.WhoSpentScreen(vms.household, onBack = ::pop)
+                            shownTop == "restore-points" -> com.mansaketh.chitta.ui.settings.RestorePointsScreen(vms.settings, onBack = ::pop)
+                            shownTop == "automation" -> com.mansaketh.chitta.ui.automation.AutomationScreen(vms.automation, onBack = ::pop)
+                            shownTop == "rules" -> com.mansaketh.chitta.ui.rules.RulesScreen(vms.rules, onBack = ::pop)
+                            shownTop == "intake" -> com.mansaketh.chitta.ui.intake.IntakeScreen(vms.intake, onBack = ::pop)
+                            shownTop == "csv-import" -> com.mansaketh.chitta.ui.imports.CsvImportScreen(vms.csvImport, onBack = ::pop)
+                            shownTop == "gallery" -> extra?.invoke(::pop)
+                    }
+                    }
                 }
                 if (top == null && tab != MORE && tab != TabKey.Accounts.key) {
-                    val fabP by animateFloatAsState(if (fabShown.value && OverlayState.open == 0) 1f else 0f, animationSpec = if (motion) androidx.compose.animation.core.spring() else androidx.compose.animation.core.snap(), label = "addButton")
+                    val fabP by animateFloatAsState(if (fabShown.value && OverlayState.open == 0) 1f else 0f, animationSpec = if (motion) tween(com.mansaketh.chitta.core.design.theme.Motion.ExpandMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.ExpandEasing) else androidx.compose.animation.core.snap(), label = "addButton")
                     if (fabP > 0.01f) {
                         AddButton(
                             onClick = { openAdd() }, onLongClick = { addMenu = true },

@@ -7,11 +7,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -25,18 +31,34 @@ import com.mansaketh.chitta.core.design.tokens.Dimens
 
 /*
  * Press, tint and focus feedback for everything tappable (UI polish 2, D265).
- * Pressed: a faint ink tint and a 0.98 scale on a spring. Focused: a 2 dp ink outline.
+ * Pressed: a faint ink tint, a 0.96 scale and a lean away from the touch point, on a spring (D296). Focused: a 2 dp ink outline.
  * The scale is skipped when the phone's "Remove animations" or the in-app Animations switch is off; the tint is not motion, so it stays.
  * The clickable modifiers here pass indication = null because the feedback is drawn by these modifiers instead of a ripple.
  */
 
-/** Shrinks the content to [Motion.PressScale] while pressed. Put it first in the chain so everything after it scales. */
+/**
+ * Shrinks the content to [Motion.PressScale] and leans it away from the touch point while pressed (Windows Phone style, D296).
+ * Put it first in the chain so everything after it moves. Skipped when animations are off.
+ */
 @Composable
 fun Modifier.pressScale(source: MutableInteractionSource): Modifier {
     val pressed by source.collectIsPressedAsState()
     val motion = rememberMotionEnabled()
-    val scale by animateFloatAsState(if (pressed && motion) Motion.PressScale else 1f, Motion.pressSpring<Float>(), label = "press")
-    return this.graphicsLayer { scaleX = scale; scaleY = scale }
+    var touch by remember { mutableStateOf(Offset.Unspecified) }
+    LaunchedEffect(source) { source.interactions.collect { if (it is PressInteraction.Press) touch = it.pressPosition } }
+    val amount by animateFloatAsState(if (pressed && motion) 1f else 0f, Motion.pressSpring<Float>(), label = "press")
+    val density = LocalDensity.current.density
+    return this.graphicsLayer {
+        val scale = 1f - (1f - Motion.PressScale) * amount
+        scaleX = scale; scaleY = scale
+        cameraDistance = Motion.CameraDistanceDp * density
+        if (touch != Offset.Unspecified && size.width > 0f && size.height > 0f) {
+            val dx = (touch.x / size.width - 0.5f).coerceIn(-0.5f, 0.5f)
+            val dy = (touch.y / size.height - 0.5f).coerceIn(-0.5f, 0.5f)
+            rotationY = dx * Motion.PressTiltDegrees * amount
+            rotationX = -dy * Motion.PressTiltDegrees * amount
+        }
+    }
 }
 
 /** A faint ink tint behind the content while pressed. */

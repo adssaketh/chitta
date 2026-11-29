@@ -85,8 +85,8 @@ object OverlayState {
 }
 
 /**
- * A dimmed backdrop with [content] sitting at the bottom as a sheet. Tapping the backdrop dismisses. The sheet rises on a spring with
- * no bounce and the backdrop fades in (master section 3, Motion); with animations off it appears at once.
+ * A dimmed backdrop with [content] sitting at the bottom as a sheet. Tapping the backdrop dismisses. The sheet rises over 300 ms on the
+ * app's one motion curve and the backdrop fades in (master section 3, Motion); with animations off it appears at once.
  */
 @Composable
 fun BottomOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, handle: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
@@ -97,7 +97,7 @@ fun BottomOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, handle: 
     }
     val rise = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (motion) rise.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+        if (motion) rise.animateTo(1f, androidx.compose.animation.core.tween(com.mansaketh.chitta.core.design.theme.Motion.SheetMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.ExpandEasing))
     }
     val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
     val scrimColor = ChittaTheme.colors.scrim

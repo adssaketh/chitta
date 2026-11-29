@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 12: Windows Phone style motion (29 Nov 2026) - on branch `phase-12-motion`
+- Press: rows and buttons shrink to 96% and lean away from where you touch, then spring back (was a plain 0.98 shrink).
+- Opening a detail screen (Entry, budget, goal, loan, Settings, ...): it swings in on its left edge while the screen underneath steps back and dims; Back reverses it. Before, screens cut in instantly.
+- Ledger: the first rows swing in one after another when the tab opens, once per opening.
+- Uniform motion: sheets, tab slide, the add button, the Home ring, expand groups, the switch knob and the Ledger search fold now share the one Windows Phone curve (D299). Haptics unchanged. The Animations switch and the phone's "Remove animations" turn all of it off.
+- Not built: the live-tile flip (nothing in the PDF to flip).
+- Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
+
 ## Verification harness and More to PDF p.35 (24 Nov 2026) - on branch `ui-verify-all-screens`
 - New: `app/src/test/.../shots/` runs the real app (real Hilt graph, an invented seeded book) under Robolectric and Roborazzi and saves PNGs of whole screens, so screens can be compared with the PDF without a phone. Run: `gradle :app:recordRoborazziDebug -Proborazzi.test.record=true` (images go to the folder named in each test). Test-only: a WorkManager shadow, because the app turns off WorkManager's own start-up.
 - More now matches p.35: "Money" and "App" headings, a leading icon on every row (Wallet, Tag, Sliders, Download, Gear), the account and category counts, a round logo, and "Your book since <month year> - <n> entries". New icon: Sliders (Phosphor sliders-horizontal).

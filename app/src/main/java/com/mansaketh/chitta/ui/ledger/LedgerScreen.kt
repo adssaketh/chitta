@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -132,8 +133,8 @@ fun LedgerScreen(vm: LedgerViewModel, onOpen: (String) -> Unit, onAdd: () -> Uni
             val collapseOptions = searching && !selecting && androidx.compose.foundation.layout.WindowInsets.isImeVisible
             AnimatedVisibility(
                 visible = !collapseOptions,
-                enter = if (motion) expandVertically(tween(OptionsMillis, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(tween(OptionsMillis, delayMillis = 40)) else EnterTransition.None,
-                exit = if (motion) shrinkVertically(tween(OptionsMillis, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(tween(OptionsMillis / 2)) else ExitTransition.None,
+                enter = if (motion) expandVertically(tween(OptionsMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.ExpandEasing), expandFrom = Alignment.Top) + fadeIn(tween(OptionsMillis, delayMillis = 40)) else EnterTransition.None,
+                exit = if (motion) shrinkVertically(tween(OptionsMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.ExpandEasing), shrinkTowards = Alignment.Top) + fadeOut(tween(OptionsMillis / 2)) else ExitTransition.None,
             ) {
                 Column {
                     if (searching && !selecting) {
@@ -195,6 +196,7 @@ fun LedgerScreen(vm: LedgerViewModel, onOpen: (String) -> Unit, onAdd: () -> Uni
                 }
             }
 
+            val entrance = com.mansaketh.chitta.core.design.components.rememberMetroEntrance(ready = !ui.loading && ui.matching > 0)
             when {
                 ui.loading -> LoadingPlaceholder(Modifier.padding(Dimens.Margin))
                 // First use (PDF p.19): the page is blank until something is added or brought in. Ping missing says so instead of doing nothing.
@@ -212,6 +214,7 @@ fun LedgerScreen(vm: LedgerViewModel, onOpen: (String) -> Unit, onAdd: () -> Uni
                         // The total covers only what matches (it is summed from the shown months, so it follows every filter and tab).
                         FilteredTotal(ui.matching, ui.months.fold(Paise(0L)) { a, m -> a + m.flow.moneyIn }, ui.months.fold(Paise(0L)) { a, m -> a + m.flow.moneyOut })
                     }
+                    var rowRank = 0
                     ui.months.forEach { month ->
                         // Unfiltered: the month with In and Out. Filtered: no header for one month (the page draws none); with several months only the month's name, so the margin dates stay readable.
                         if (!narrowed) stickyHeader(key = "m-${month.month}") {
@@ -219,8 +222,11 @@ fun LedgerScreen(vm: LedgerViewModel, onOpen: (String) -> Unit, onAdd: () -> Uni
                         } else if (ui.months.size > 1) stickyHeader(key = "m-${month.month}") {
                             MonthLabel(monthLabel(month.month))
                         }
-                        items(month.days, key = { "d-${it.date}" }) { day ->
+                        val monthRank = rowRank
+                        rowRank += month.days.size
+                        itemsIndexed(month.days, key = { _, it -> "d-${it.date}" }) { index, day ->
                             LedgerDay(
+                                modifier = Modifier.metroEnter(entrance, monthRank + index),
                                 selecting = selecting, showDayTotal = !narrowed,
                                 dayNumber = day.date.dayOfMonth, weekday = day.date.weekdayShort(),
                                 entries = day.entries.map { t -> t.toRow(ui, c.inkMuted, accountOnly = narrowed) { id -> c.categoryTint(id) } }, dayTotal = day.net,
