@@ -89,7 +89,7 @@ object OverlayState {
  * app's one motion curve and the backdrop fades in (master section 3, Motion); with animations off it appears at once.
  */
 @Composable
-fun BottomOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, handle: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun BottomOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, handle: Boolean = true, scrollable: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val motion = com.mansaketh.chitta.core.design.theme.rememberMotionEnabled()
     DisposableEffect(Unit) {
         OverlayState.open += 1
@@ -115,7 +115,7 @@ fun BottomOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, handle: 
             Modifier.align(Alignment.BottomCenter).imePadding().navigationBarsPadding()
                 .graphicsLayer { translationY = (1f - rise.value.coerceIn(0f, 1f)) * size.height },
         ) {
-            SheetSurface(modifier, handle = handle, content = content)
+            SheetSurface(modifier, handle = handle, scrollable = scrollable, content = content)
         }
     }
 }

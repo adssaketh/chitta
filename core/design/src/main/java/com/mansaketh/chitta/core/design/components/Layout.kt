@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,6 +123,8 @@ fun SheetSurface(
     modifier: Modifier = Modifier,
     /** The pre-v8 handle. The v8 `SheetHeader` draws its own, so a sheet that uses it passes false (11b). */
     handle: Boolean = true,
+    /** A sheet taller than the screen scrolls instead of being cut off at the bottom (D305). Off by default so sheets that scroll themselves are untouched. */
+    scrollable: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = ChittaTheme.colors
@@ -142,7 +146,11 @@ fun SheetSurface(
                     .background(c.mark),
             )
         }
-        Column(Modifier.padding(top = if (handle) Dimens.Gap4 else 0.dp), content = content)
+        val inner = Modifier.padding(top = if (handle) Dimens.Gap4 else 0.dp)
+        Column(
+            if (scrollable) inner.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()) else inner,
+            content = content,
+        )
     }
 }
 

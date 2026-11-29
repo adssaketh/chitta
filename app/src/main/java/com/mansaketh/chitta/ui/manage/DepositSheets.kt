@@ -69,7 +69,7 @@ fun DepositDetailSheet(
     val c = ChittaTheme.colors
     var confirmDelete by remember { mutableStateOf(false) }
     val bankFigure = FixedDeposits.isStatedByBank(d)
-    BottomOverlay(onClose, handle = false) {
+    BottomOverlay(onClose, handle = false, scrollable = true) {
         SheetHeader(d.bank + (if (d.fdNumber.isNotEmpty()) " · ${d.fdNumber}" else ""))
         if (d.closed) Stamp("Closed") else if (FixedDeposits.hasMatured(d, nowMs, zone)) Stamp("Matured")
         if (d.fromSms && !d.closed) Text("Read from a bank message. Check the details.", style = ChittaTheme.type.label, color = c.inkMuted)
