@@ -194,23 +194,7 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            // Tabs in bottom-bar order. Switching slides the new tab in from the side you moved towards and fades the old one out.
             val tabOrder = tabLayout.slots.map { it.key } + MORE
-            Box(
-                Modifier.weight(1f).then(if (top != null) Modifier.navigationBarsPadding() else Modifier).nestedScroll(fabScroll).pointerInput(tab, top, tabOrder) {
-                    // A sideways swipe on a main tab moves to the next or previous tab (see detectTabSwipe).
-                    if (top != null) return@pointerInput
-                    detectTabSwipe { direction ->
-                        val i = tabOrder.indexOf(tab)
-                        val target = if (i < 0) null else tabOrder.getOrNull(i - direction)
-                        if (target != null) {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
-                            tabChoice = target; stack = emptyList()
-                        }
-                    }
-                },
-            ) {
                 // Opening or closing a detail screen (D296, Windows Phone style): the new screen swings in on its left edge while the one under it
                 // steps back and dims; back reverses it. Tab changes keep their own slide below. Off with Animations / "Remove animations".
                 val pushing = remember { booleanArrayOf(true) }
@@ -251,10 +235,26 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                                 scaleX = s; scaleY = s
                             }
                         }.then(if (isUpper) Modifier else Modifier.drawWithContent { drawContent(); drawRect(scrimColor.copy(alpha = scrimColor.alpha * turn)) })
-                            .background(pageColor),
+                            .background(pageColor)
+                            .then(if (shownTop != null) Modifier.navigationBarsPadding() else Modifier)
+                            .nestedScroll(fabScroll),
                     ) {
                     when {
-                            shownTop == null -> AnimatedContent(
+                            // The main tabs, their bar and the add button are one layer, so they swing back together and nothing resizes mid-transition.
+                            shownTop == null -> Column(Modifier.fillMaxSize()) {
+                              Box(Modifier.weight(1f).pointerInput(tab, top, tabOrder) {
+                    // A sideways swipe on a main tab moves to the next or previous tab (see detectTabSwipe).
+                    if (top != null) return@pointerInput
+                    detectTabSwipe { direction ->
+                        val i = tabOrder.indexOf(tab)
+                        val target = if (i < 0) null else tabOrder.getOrNull(i - direction)
+                        if (target != null) {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+                            tabChoice = target; stack = emptyList()
+                        }
+                    }
+                }) {
+                            AnimatedContent(
                                 targetState = tab,
                                 transitionSpec = {
                                     if (!motion) {
@@ -294,6 +294,27 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                                     )
                                 }
                             } }
+                if (tab != MORE && tab != TabKey.Accounts.key) {
+                    val fabP by animateFloatAsState(if (fabShown.value && OverlayState.open == 0) 1f else 0f, animationSpec = if (motion) tween(com.mansaketh.chitta.core.design.theme.Motion.ExpandMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.ExpandEasing) else androidx.compose.animation.core.snap(), label = "addButton")
+                    if (fabP > 0.01f) {
+                        AddButton(
+                            onClick = { openAdd() }, onLongClick = { addMenu = true },
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(Dimens.FabMargin)
+                                .graphicsLayer { alpha = fabP; translationY = (1f - fabP) * (size.height + Dimens.FabMargin.toPx()) },
+                        )
+                    }
+                }
+                              }
+            // A sheet covers the bar (design page 14): while one is open the bar steps aside.
+            // PDF: only the five main tabs carry the bottom bar; every page opened from them (Entry, Settings, Accounts, ...) is full screen.
+            if (OverlayState.open == 0) {
+                ChittaBottomNav(
+                    items = tabLayout.slots.map { NavItem(it.key, it.label, FeatureIcons.tab(it)) } + NavItem(MORE, "More", ChittaIcons.More),
+                    selectedKey = tab, onSelect = { tabChoice = it; stack = emptyList() }, modifier = Modifier.navigationBarsPadding(),
+                    onLongPress = { push("customise") },
+                )
+            }
+                            }
                             shownTop.startsWith("detail:") -> EntryDetailScreen(vms.detail, shownTop.removePrefix("detail:"), onBack = ::pop, plan = vms.plan)
                             shownTop.startsWith("budget:") -> BudgetDetailScreen(vms.plan, shownTop.removePrefix("budget:"), ::pop, { planSheet = "edit-budget:" + shownTop.removePrefix("budget:") })
                             shownTop.startsWith("goal:") -> GoalDetailScreen(vms.plan, shownTop.removePrefix("goal:"), ::pop, { planSheet = "edit-goal:" + shownTop.removePrefix("goal:") }, { push("detail:$it") })
@@ -324,27 +345,6 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                     }
                     }
                 }
-                if (top == null && tab != MORE && tab != TabKey.Accounts.key) {
-                    val fabP by animateFloatAsState(if (fabShown.value && OverlayState.open == 0) 1f else 0f, animationSpec = if (motion) tween(com.mansaketh.chitta.core.design.theme.Motion.ExpandMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.ExpandEasing) else androidx.compose.animation.core.snap(), label = "addButton")
-                    if (fabP > 0.01f) {
-                        AddButton(
-                            onClick = { openAdd() }, onLongClick = { addMenu = true },
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(Dimens.FabMargin)
-                                .graphicsLayer { alpha = fabP; translationY = (1f - fabP) * (size.height + Dimens.FabMargin.toPx()) },
-                        )
-                    }
-                }
-            }
-            // A sheet covers the bar (design page 14): while one is open the bar steps aside.
-            // PDF: only the five main tabs carry the bottom bar; every page opened from them (Entry, Settings, Accounts, ...) is full screen.
-            if (OverlayState.open == 0 && top == null) {
-                ChittaBottomNav(
-                    items = tabLayout.slots.map { NavItem(it.key, it.label, FeatureIcons.tab(it)) } + NavItem(MORE, "More", ChittaIcons.More),
-                    selectedKey = tab, onSelect = { tabChoice = it; stack = emptyList() }, modifier = Modifier.navigationBarsPadding(),
-                    onLongPress = { push("customise") },
-                )
-            }
-        }
         if (addMenu) ChoiceSheet(
             "Add",
             buildList {
