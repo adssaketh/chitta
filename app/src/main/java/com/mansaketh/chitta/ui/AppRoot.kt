@@ -177,7 +177,6 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
         if (tabLayout.slots.any { it.key == key }) { stack = emptyList(); adding = false; tabChoice = key }
     }
     BackHandler(enabled = adding) { adding = false }
-    BackHandler(enabled = !adding && stack.isNotEmpty()) { pop() }
     fun openAdd(type: EntryType = EntryType.Expense, pin: com.mansaketh.chitta.core.model.PinnedEntry? = null) { vms.quickAdd.reset(type, pin); adding = true }
 
     // The add button hides while a screen scrolls down and returns when it scrolls up, so it never covers the last row.
@@ -195,50 +194,8 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
 
     Box(Modifier.fillMaxSize()) {
             val tabOrder = tabLayout.slots.map { it.key } + MORE
-                // Opening or closing a detail screen (D296, Windows Phone style): the new screen swings in on its left edge while the one under it
-                // steps back and dims; back reverses it. Tab changes keep their own slide below. Off with Animations / "Remove animations".
-                val pushing = remember { booleanArrayOf(true) }
-                AnimatedContent(
-                    targetState = stack,
-                    transitionSpec = {
-                        pushing[0] = targetState.size >= initialState.size
-                        androidx.compose.animation.ContentTransform(
-                            androidx.compose.animation.EnterTransition.None, androidx.compose.animation.ExitTransition.None,
-                            if (pushing[0]) 1f else 0f, null,
-                        )
-                    },
-                    label = "screens",
-                ) { shownStack ->
-                    val shownTop = shownStack.lastOrNull()
-                    val isUpper = if (pushing[0]) shownStack.size >= stack.size else shownStack.size > stack.size
-                    val turn by transition.animateFloat(
-                        transitionSpec = {
-                            if (targetState == androidx.compose.animation.EnterExitState.Visible) tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileInMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)
-                            else tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileOutMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)
-                        },
-                        label = "screenTurn",
-                    ) { state -> if (!motion || state == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
-                    // Both layers stay fully opaque (no see-through fade), so the two screens never show through each other.
-                    // The new screen swings on its left edge; the one under it slides back a little and is dimmed by a scrim.
-                    val pageColor = com.mansaketh.chitta.core.design.theme.ChittaTheme.colors.background
-                    val scrimColor = com.mansaketh.chitta.core.design.theme.ChittaTheme.colors.scrim
-                    Box(
-                        Modifier.fillMaxSize().graphicsLayer {
-                            val m = com.mansaketh.chitta.core.design.theme.Motion
-                            cameraDistance = m.cameraDistancePx(size.width)
-                            if (isUpper) {
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                                rotationY = -m.TurnstileDegrees * turn
-                            } else {
-                                translationX = -m.BehindShiftDp * density * turn
-                                val s = 1f - (1f - m.BehindScale) * turn
-                                scaleX = s; scaleY = s
-                            }
-                        }.then(if (isUpper) Modifier else Modifier.drawWithContent { drawContent(); drawRect(scrimColor.copy(alpha = scrimColor.alpha * turn)) })
-                            .background(pageColor)
-                            .then(if (shownTop != null) Modifier.navigationBarsPadding() else Modifier)
-                            .nestedScroll(fabScroll),
-                    ) {
+                // Screens opened from the main tabs (D296, D302): see MetroScreens. The main tabs, their bar and the add button are the bottom layer.
+                val screenContent: @Composable (String?) -> Unit = { shownTop ->
                     when {
                             // The main tabs, their bar and the add button are one layer, so they swing back together and nothing resizes mid-transition.
                             shownTop == null -> Column(Modifier.fillMaxSize()) {
@@ -343,7 +300,9 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                             shownTop == "csv-import" -> com.mansaketh.chitta.ui.imports.CsvImportScreen(vms.csvImport, onBack = ::pop)
                             shownTop == "gallery" -> extra?.invoke(::pop)
                     }
-                    }
+                }
+                MetroScreens(stack = stack, motion = motion, backEnabled = !adding && stack.isNotEmpty(), onPop = ::pop) { key ->
+                    Box(Modifier.fillMaxSize().then(if (key != null) Modifier.navigationBarsPadding() else Modifier).nestedScroll(fabScroll)) { screenContent(key) }
                 }
         if (addMenu) ChoiceSheet(
             "Add",

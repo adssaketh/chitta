@@ -58,6 +58,8 @@ object Motion {
     const val TurnstileDegrees = 55f
     const val BehindShiftDp = 24f
     const val BehindScale = 0.97f
+    /** How far a Back swipe turns the screen at full swipe; the rest plays out when the swipe is let go. */
+    const val BackFollow = 0.8f
     val TurnstileEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     // Staggered entry: the first rows of a list swing in one after another, once per opening of the screen.
     const val StaggerStepMillis = 50
