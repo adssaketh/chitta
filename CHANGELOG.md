@@ -11,6 +11,7 @@
 - Back and open (D304): the screen now swings fully edge-on before it disappears (and arrives from edge-on), so it no longer pops away at the end.
 - Fixed deposit sheet (D305): it now scrolls when it is taller than the screen, so Delete is reachable.
 - Undo bar (D306): swipe it sideways to dismiss it instead of waiting out the 10 seconds.
+- Members' balances (D307, D308): with the owner's switch on, each person's account balances show under Accounts, with a Household together total. Needs one Firestore rule added once (docs/HOUSEHOLD_BALANCES_RULES.md).
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

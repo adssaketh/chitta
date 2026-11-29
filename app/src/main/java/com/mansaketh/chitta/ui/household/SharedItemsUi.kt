@@ -295,3 +295,29 @@ fun sharedStatus(problem: String, lastSyncMs: Long, nowMs: Long): String = when 
     lastSyncMs == 0L -> "Not sent yet."
     else -> "Up to date."
 }
+
+/**
+ * Members' balances (D307), under Accounts: one headed group per member who lets the household see theirs. Read only, and never added into
+ * this person's Net worth. Not in the PDF: it reuses the Accounts page rows (p.32).
+ */
+fun LazyListScope.memberBalancesSection(state: com.mansaketh.chitta.cloud.HouseholdBalances.State, myTotal: com.mansaketh.chitta.core.money.Paise) {
+    if (!state.on) return
+    // Everyone's rupee accounts added together, yours included (D308). Shown only, never part of Net worth.
+    if (state.members.isNotEmpty()) item(key = "mb-all") {
+        Section("Household together", note = maskedRupees(com.mansaketh.chitta.core.money.Paise(myTotal.value + state.members.sumOf { it.totalPaise })))
+        Text("You and " + state.members.joinToString(", ") { it.name } + ", rupee accounts added up.", style = ChittaTheme.type.label, color = ChittaTheme.colors.inkMuted)
+    }
+    state.problem?.let { p -> item { Section("Members' balances"); Text(p, style = ChittaTheme.type.label, color = ChittaTheme.colors.warningText) } }
+    state.members.forEach { m ->
+        item(key = "mb-" + m.uid) {
+            Section(m.name, note = maskedRupees(com.mansaketh.chitta.core.money.Paise(m.totalPaise)))
+        }
+        if (m.accounts.isEmpty()) item(key = "mbe-" + m.uid) { Text("No accounts yet.", style = ChittaTheme.type.label, color = ChittaTheme.colors.inkMuted) }
+        m.accounts.forEachIndexed { i, a ->
+            item(key = "mba-" + m.uid + "-" + i) { ValueRow(a.name, maskedRupees(com.mansaketh.chitta.core.money.Paise(a.paise))) }
+        }
+    }
+    if (state.members.isNotEmpty()) item {
+        Text("Read only, and not in your Net worth.", style = ChittaTheme.type.label, color = ChittaTheme.colors.inkMuted, modifier = Modifier.padding(top = Dimens.Gap2))
+    }
+}

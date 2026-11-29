@@ -64,6 +64,8 @@ class ManageViewModel @Inject constructor(
     private val netInputs: com.mansaketh.chitta.data.NetWorthInputs,
     /** Loans and deposits shared inside the household (step 5a); the screens read and set it through here. */
     val shared: com.mansaketh.chitta.cloud.HouseholdSharedItems,
+    /** What other members let this person see of their balances (D307). */
+    val balances: com.mansaketh.chitta.cloud.HouseholdBalances,
     private val prefs: com.mansaketh.chitta.data.UiPrefs,
     private val fetcher: RateFetcher,
     private val prices: com.mansaketh.chitta.data.FundPriceService,
