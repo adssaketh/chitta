@@ -29,6 +29,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -229,23 +230,28 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                     val turn by transition.animateFloat(
                         transitionSpec = {
                             if (targetState == androidx.compose.animation.EnterExitState.Visible) tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileInMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)
-                            else tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileOutMillis, easing = androidx.compose.animation.core.FastOutLinearInEasing)
+                            else tween(com.mansaketh.chitta.core.design.theme.Motion.TurnstileOutMillis, easing = com.mansaketh.chitta.core.design.theme.Motion.TurnstileEasing)
                         },
                         label = "screenTurn",
                     ) { state -> if (!motion || state == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
+                    // Both layers stay fully opaque (no see-through fade), so the two screens never show through each other.
+                    // The new screen swings on its left edge; the one under it slides back a little and is dimmed by a scrim.
+                    val pageColor = com.mansaketh.chitta.core.design.theme.ChittaTheme.colors.background
+                    val scrimColor = com.mansaketh.chitta.core.design.theme.ChittaTheme.colors.scrim
                     Box(
                         Modifier.fillMaxSize().graphicsLayer {
                             val m = com.mansaketh.chitta.core.design.theme.Motion
-                            cameraDistance = m.CameraDistanceDp * density
+                            cameraDistance = m.cameraDistancePx(size.width)
                             if (isUpper) {
                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                                 rotationY = -m.TurnstileDegrees * turn
-                                alpha = 1f - turn
                             } else {
-                                translationX = m.BehindShiftDp * density * turn
-                                alpha = 1f - (1f - m.BehindAlpha) * turn
+                                translationX = -m.BehindShiftDp * density * turn
+                                val s = 1f - (1f - m.BehindScale) * turn
+                                scaleX = s; scaleY = s
                             }
-                        },
+                        }.then(if (isUpper) Modifier else Modifier.drawWithContent { drawContent(); drawRect(scrimColor.copy(alpha = scrimColor.alpha * turn)) })
+                            .background(pageColor),
                     ) {
                     when {
                             shownTop == null -> AnimatedContent(

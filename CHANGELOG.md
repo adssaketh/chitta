@@ -5,6 +5,7 @@
 - Opening a detail screen (Entry, budget, goal, loan, Settings, ...): it swings in on its left edge while the screen underneath steps back and dims; Back reverses it. Before, screens cut in instantly.
 - Ledger: the first rows swing in one after another when the tab opens, once per opening.
 - Uniform motion: sheets, tab slide, the add button, the Home ring, expand groups, the switch knob and the Ledger search fold now share the one Windows Phone curve (D299). Haptics unchanged. The Animations switch and the phone's "Remove animations" turn all of it off.
+- Polish (D300): the two screens no longer fade through each other and the 3D no longer stretches text; softer curve, longer swing. Not changed: the bottom bar still vanishes at once when a detail screen opens, because making it slide would resize the screen during the swing.
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

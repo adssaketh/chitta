@@ -54,7 +54,7 @@ fun Modifier.metroEnter(entrance: MetroEntrance, rank: Int): Modifier {
     val density = LocalDensity.current.density
     return this.graphicsLayer {
         val v = progress.value
-        cameraDistance = Motion.CameraDistanceDp * density
+        cameraDistance = Motion.cameraDistancePx(size.width)
         translationX = v * Motion.StaggerShiftDp * density
         rotationY = -v * Motion.StaggerDegrees
         alpha = 1f - v

@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -47,11 +46,10 @@ fun Modifier.pressScale(source: MutableInteractionSource): Modifier {
     var touch by remember { mutableStateOf(Offset.Unspecified) }
     LaunchedEffect(source) { source.interactions.collect { if (it is PressInteraction.Press) touch = it.pressPosition } }
     val amount by animateFloatAsState(if (pressed && motion) 1f else 0f, Motion.pressSpring<Float>(), label = "press")
-    val density = LocalDensity.current.density
     return this.graphicsLayer {
         val scale = 1f - (1f - Motion.PressScale) * amount
         scaleX = scale; scaleY = scale
-        cameraDistance = Motion.CameraDistanceDp * density
+        cameraDistance = Motion.cameraDistancePx(size.width)
         if (touch != Offset.Unspecified && size.width > 0f && size.height > 0f) {
             val dx = (touch.x / size.width - 0.5f).coerceIn(-0.5f, 0.5f)
             val dy = (touch.y / size.height - 0.5f).coerceIn(-0.5f, 0.5f)
