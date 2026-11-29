@@ -32,6 +32,7 @@ import com.mansaketh.chitta.core.design.tokens.Dimens
 import com.mansaketh.chitta.core.model.Account
 import com.mansaketh.chitta.core.model.FixedDeposit
 import com.mansaketh.chitta.ui.household.sharedDepositSection
+import com.mansaketh.chitta.ui.household.memberBalancesSection
 import com.mansaketh.chitta.core.domain.CardDues
 import com.mansaketh.chitta.core.domain.FixedDeposits
 import com.mansaketh.chitta.core.domain.AmountExpression
@@ -93,7 +94,7 @@ fun AccountsScreen(vm: ManageViewModel, onBack: () -> Unit, onTransfer: () -> Un
                 if (!ui.loading && live.isEmpty()) item { EmptyState(FeatureIcons.tab(TabKey.Accounts), null, "No accounts yet. Add one to start.", "Add an account", { sheet = AccSheet.Add }) }
                 items(live.filter { ui.cards[it.id] == null }, key = { it.id }) { a -> AccountRow(a, ui.balances[a.id] ?: Paise.ZERO, ui, null) { sheet = AccSheet.Actions(a) } }
                 // Members' balances (D307): only while the owner has "Show account balances to members" on.
-                com.mansaketh.chitta.ui.household.memberBalancesSection(memberBalances, total)
+                memberBalancesSection(memberBalances, total)
                 // Cards (PDF p.32): a bordered panel per card with the statement, what is outstanding and the limit used.
                 if (ui.cards.isNotEmpty()) {
                     item { Section("Cards") }
