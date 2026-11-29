@@ -29,8 +29,8 @@ import javax.inject.Singleton
 
 /**
  * Members' balances (D307). While the owner has "Show account balances to members" on, each phone uploads its own rupee account
- * balances to `households/{h}/balances/{uid}` and reads the others'. Switched off (or left), the phone removes its own document.
- * Needs the rule in docs/HOUSEHOLD_BALANCES_RULES.md; without it the server refuses and [State.problem] says so.
+ * balances to `households/{h}/balances/{uid}` and reads the others'. Switched off (or left), the phone removes its own documents.
+ * One document per account, which the published rules already allow (`/balances/{a}`): no rule change is needed.
  * Other members' balances are only shown, never added to this person's Net worth or any figure.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -54,7 +54,7 @@ class HouseholdBalances @Inject constructor(
     private companion object {
         const val QUIET_MS = 2_000L
         const val STEP_TIMEOUT_MS = 25_000L
-        const val RULE_MISSING = "The server refused. The balances rule has not been added yet."
+        const val REFUSED = "The server refused. Ask the owner to check that balances are shown to members."
     }
 
     /** Called once from the Application. */
@@ -69,8 +69,16 @@ class HouseholdBalances @Inject constructor(
         }
     }
 
+    private fun col(hid: String) = fb.db.collection("households/$hid/balances")
+
+    /** Switched off or left: remove my own documents (the rule lets me delete only mine). Best effort. */
     private suspend fun withdraw(hid: String, uid: String) {
-        try { withTimeout(STEP_TIMEOUT_MS) { fb.db.document("households/$hid/balances/$uid").delete().await() } } catch (_: Exception) { }
+        try {
+            withTimeout(STEP_TIMEOUT_MS) {
+                val mine = col(hid).whereEqualTo("ownerId", uid).get().await()
+                if (!mine.isEmpty) fb.db.batch().also { b -> mine.documents.forEach { b.delete(it.reference) } }.commit().await()
+            }
+        } catch (_: Exception) { }
     }
 
     private suspend fun run(hid: String, uid: String) = coroutineScope {
@@ -78,23 +86,33 @@ class HouseholdBalances @Inject constructor(
             combine(accounts.observeAll(), ledger.observeAll(), prefs.cashAccounts) { accs, entries, spend ->
                 val bal = Balances.balances(entries)
                 accs.filter { !it.archived && (it.currency ?: "INR").equals("INR", ignoreCase = true) }.sortedBy { it.sortOrder }
-                    .map { SharedAccountBalance(it.name, (bal[it.id]?.value ?: 0L), it.id in spend) }
+                    .map { it.id to SharedAccountBalance(it.name, (bal[it.id]?.value ?: 0L), it.id in spend) }
             }.distinctUntilChanged().debounce(QUIET_MS).collect { rows ->
                 val name = household.state.value.nickname.ifBlank { fb.displayName ?: "Member" }
                 try {
-                    withTimeout(STEP_TIMEOUT_MS) { fb.db.document("households/$hid/balances/$uid").set(MemberBalancesWire.toMap(name, rows, clock.nowMs())).await() }
+                    withTimeout(STEP_TIMEOUT_MS) {
+                        val now = clock.nowMs()
+                        val wanted = rows.map { MemberBalancesWire.docId(uid, it.first) }.toSet()
+                        val batch = fb.db.batch()
+                        rows.forEachIndexed { i, (accountId, row) ->
+                            batch.set(col(hid).document(MemberBalancesWire.docId(uid, accountId)), MemberBalancesWire.toMap(uid, name, row, i, now))
+                        }
+                        // An account I archived or removed no longer shows to the others.
+                        col(hid).whereEqualTo("ownerId", uid).get().await().documents.filter { it.id !in wanted }.forEach { batch.delete(it.reference) }
+                        batch.commit().await()
+                    }
                 } catch (e: FirebaseFirestoreException) {
-                    if (e.code == Code.PERMISSION_DENIED) _state.value = _state.value.copy(problem = RULE_MISSING)
+                    if (e.code == Code.PERMISSION_DENIED) _state.value = _state.value.copy(problem = REFUSED)
                 } catch (_: Exception) { /* offline: Firestore keeps the write and sends it later */ }
             }
         }
         launch {
             callbackFlow<List<MemberBalances>?> {
-                val reg = fb.db.collection("households/$hid/balances").addSnapshotListener { snap, err ->
+                val reg = col(hid).addSnapshotListener { snap, err ->
                     if (err != null) {
-                        if (err is FirebaseFirestoreException && err.code == Code.PERMISSION_DENIED) _state.value = _state.value.copy(problem = RULE_MISSING)
+                        if (err is FirebaseFirestoreException && err.code == Code.PERMISSION_DENIED) _state.value = _state.value.copy(problem = REFUSED)
                     } else if (snap != null) {
-                        trySend(snap.documents.filter { it.id != uid }.mapNotNull { MemberBalancesWire.fromMap(it.id, it.data) }.sortedBy { it.name.lowercase() })
+                        trySend(MemberBalancesWire.group(snap.documents.map { it.data.orEmpty() }, exceptUid = uid))
                     }
                 }
                 awaitClose { reg.remove() }

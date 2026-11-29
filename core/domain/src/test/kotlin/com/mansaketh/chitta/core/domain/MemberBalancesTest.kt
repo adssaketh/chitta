@@ -2,37 +2,44 @@ package com.mansaketh.chitta.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MemberBalancesTest {
-    @Test fun roundTripKeepsPaiseExact() {
-        val rows = listOf(SharedAccountBalance("HDFC savings", 14_231_050L), SharedAccountBalance("Cash", -2_150L))
-        val back = MemberBalancesWire.fromMap("u1", MemberBalancesWire.toMap("Partner", rows, 99L))!!
-        assertEquals(rows, back.accounts)
-        assertEquals("Partner", back.name)
-        assertEquals(99L, back.updatedMs)
-        assertEquals(14_228_900L, back.totalPaise)
-    }
+    private fun doc(uid: String, who: String, name: String, paise: Any, spending: Boolean, sort: Int) =
+        MemberBalancesWire.toMap(uid, who, SharedAccountBalance(name, (paise as Number).toLong(), spending), sort, 99L)
 
-    @Test fun spendingAccountsAreSummedSeparately() {
-        val rows = listOf(SharedAccountBalance("HDFC", 100_000L, true), SharedAccountBalance("SBI", 50_000L), SharedAccountBalance("Cash", 2_500L, true))
-        val back = MemberBalancesWire.fromMap("u1", MemberBalancesWire.toMap("P", rows, 1L))!!
-        assertEquals(102_500L, back.spendingPaise)
-        assertEquals(152_500L, back.totalPaise)
-    }
+    @Test fun documentIdIsPersonAndAccount() = assertEquals("u1-acc7", MemberBalancesWire.docId("u1", "acc7"))
 
-    @Test fun badRowsAreSkippedAndNumbersMayComeBackAsInt() {
-        val data = mapOf<String, Any?>(
-            "name" to "  ", "updatedMs" to 5,
-            "accounts" to listOf(mapOf("name" to "A", "paise" to 100), mapOf("name" to "B"), "junk", mapOf("paise" to 1L)),
+    @Test fun groupsByPersonInAccountOrderAndKeepsPaiseExact() {
+        val docs = listOf(
+            doc("u2", "Partner", "SBI savings", 6_480_000L, false, 2),
+            doc("u2", "Partner", "HDFC savings", 14_231_050L, true, 1),
+            doc("u3", "Amma", "Cash", -2_150L, true, 1),
         )
-        val m = MemberBalancesWire.fromMap("u2", data)!!
-        assertEquals(listOf(SharedAccountBalance("A", 100L)), m.accounts)
-        assertEquals("Member", m.name)
+        val g = MemberBalancesWire.group(docs)
+        assertEquals(listOf("Amma", "Partner"), g.map { it.name })
+        val p = g.first { it.uid == "u2" }
+        assertEquals(listOf("HDFC savings", "SBI savings"), p.accounts.map { it.name })
+        assertEquals(20_711_050L, p.totalPaise)
+        assertEquals(14_231_050L, p.spendingPaise)
     }
 
-    @Test fun noAccountsListMeansNoDocument() {
-        assertNull(MemberBalancesWire.fromMap("u3", mapOf("name" to "X")))
-        assertNull(MemberBalancesWire.fromMap("u3", null))
+    @Test fun ownDocumentsAreLeftOut() {
+        val docs = listOf(doc("me", "Me", "A", 100L, true, 1), doc("u2", "P", "B", 200L, false, 1))
+        assertEquals(listOf("u2"), MemberBalancesWire.group(docs, exceptUid = "me").map { it.uid })
+    }
+
+    @Test fun badDocumentsAreSkippedAndIntsAreAccepted() {
+        val docs = listOf<Map<String, Any?>>(
+            mapOf("ownerId" to "u2", "name" to "A", "paise" to 100, "ownerName" to " "),
+            mapOf("ownerId" to "u2", "name" to "B"),
+            mapOf("name" to "C", "paise" to 5L),
+            mapOf("ownerId" to "u2", "paise" to 5L),
+        )
+        val g = MemberBalancesWire.group(docs)
+        assertEquals(1, g.size)
+        assertEquals("Member", g[0].name)
+        assertEquals(listOf(100L), g[0].accounts.map { it.paise })
+        assertTrue(MemberBalancesWire.group(emptyList()).isEmpty())
     }
 }
