@@ -17,6 +17,7 @@
 - Home (D311): a "Household together" line sits under the big figure and opens the Cash check breakdown.
 - Theme (D312): Material 3 Expressive now asks Follow the phone, Light or Dark.
 - Links (D313): Net worth rows open Accounts, Funds, Assets or Plan > Loans; Home's balance rows open Accounts.
+- Sheets (D314): Who sees it on a loan opens again, the Goal and Loan payment and delete sheets too, and tapping a sheet's blank space no longer closes it.
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

@@ -192,36 +192,41 @@ fun GoalDetailScreen(vm: PlanViewModel, id: String, onBack: () -> Unit, onEdit: 
     var adding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val c = ChittaTheme.colors
-    Column(Modifier.fillMaxSize()) {
-        TopBarDetail("Goal", onBack = onBack, actions = { IconAction(com.mansaketh.chitta.core.design.icons.ChittaIcons.Pencil, "Edit goal", onEdit) })
-        if (o == null) { if (!ui.loading) Gone("goal"); return@Column }
-        val p = remember(o, ui.entries, ui.nowMs) { Goals.progress(o, ui.entries, ui.nowMs, ui.zone) }
-        val linked = ui.entries.filter { it.objectiveId == o.id }.sortedByDescending { it.dateMs }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.FabInset)) {
-            Text(o.name, style = ChittaTheme.type.headline, color = c.ink)
-            Text(if (o.income) "Saving up" else "Spending on", style = ChittaTheme.type.label, color = c.inkMuted)
-            Spacer(Modifier.height(Dimens.Gap3))
-            AmountText(p.saved, style = ChittaTheme.type.amountHero)
-            Text("of ${rupees(p.target)}", style = ChittaTheme.type.body, color = c.inkMuted)
-            Spacer(Modifier.height(Dimens.Gap3))
-            GaugeBar(p.gauge, "${o.name} goal")
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap2), modifier = Modifier.padding(vertical = Dimens.Gap3)) {
-                if (p.reached) Stamp("Reached") else if (p.pastEnd) Stamp("Behind", tone = StampTone.Attention)
+    val linked = if (o == null) emptyList() else ui.entries.filter { it.objectiveId == o.id }.sortedByDescending { it.dateMs }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBarDetail("Goal", onBack = onBack, actions = { IconAction(com.mansaketh.chitta.core.design.icons.ChittaIcons.Pencil, "Edit goal", onEdit) })
+            if (o == null) { if (!ui.loading) Gone("goal"); return@Column }
+            val p = remember(o, ui.entries, ui.nowMs) { Goals.progress(o, ui.entries, ui.nowMs, ui.zone) }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.FabInset)) {
+                Text(o.name, style = ChittaTheme.type.headline, color = c.ink)
+                Text(if (o.income) "Saving up" else "Spending on", style = ChittaTheme.type.label, color = c.inkMuted)
+                Spacer(Modifier.height(Dimens.Gap3))
+                AmountText(p.saved, style = ChittaTheme.type.amountHero)
+                Text("of ${rupees(p.target)}", style = ChittaTheme.type.body, color = c.inkMuted)
+                Spacer(Modifier.height(Dimens.Gap3))
+                GaugeBar(p.gauge, "${o.name} goal")
+                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap2), modifier = Modifier.padding(vertical = Dimens.Gap3)) {
+                    if (p.reached) Stamp("Reached") else if (p.pastEnd) Stamp("Behind", tone = StampTone.Attention)
+                }
+                Figure("Still to go", p.remaining)
+                p.perMonthNeeded?.let { Figure("Needed each month (${p.monthsLeft} left)", it) }
+                o.endDateMs?.let { Text("Finish by ${dateText(it, ui.zone)}", style = ChittaTheme.type.label, color = c.inkMuted, modifier = Modifier.padding(top = Dimens.Gap2)) }
+                Spacer(Modifier.height(Dimens.Gap4))
+                ChittaButton(if (o.income) "Add money" else "Add a payment", { adding = true }, modifier = Modifier.fillMaxWidth())
+                Section("Added so far")
+                if (linked.isEmpty()) Text("Nothing added yet.", style = ChittaTheme.type.body, color = c.inkMuted)
+                linked.forEach { EntryLine(it, ui) { onOpenEntry(it.id) } }
+                Text("Counts paid entries linked to this goal.", style = ChittaTheme.type.label, color = c.inkMuted, modifier = Modifier.padding(top = Dimens.Gap2))
+                Spacer(Modifier.height(Dimens.Gap4))
+                ChittaButton("Delete this goal", { deleting = true }, kind = ButtonKind.Danger, modifier = Modifier.fillMaxWidth())
             }
-            Figure("Still to go", p.remaining)
-            p.perMonthNeeded?.let { Figure("Needed each month (${p.monthsLeft} left)", it) }
-            o.endDateMs?.let { Text("Finish by ${dateText(it, ui.zone)}", style = ChittaTheme.type.label, color = c.inkMuted, modifier = Modifier.padding(top = Dimens.Gap2)) }
-            Spacer(Modifier.height(Dimens.Gap4))
-            ChittaButton(if (o.income) "Add money" else "Add a payment", { adding = true }, modifier = Modifier.fillMaxWidth())
-            Section("Added so far")
-            if (linked.isEmpty()) Text("Nothing added yet.", style = ChittaTheme.type.body, color = c.inkMuted)
-            linked.forEach { EntryLine(it, ui) { onOpenEntry(it.id) } }
-            Text("Counts paid entries linked to this goal.", style = ChittaTheme.type.label, color = c.inkMuted, modifier = Modifier.padding(top = Dimens.Gap2))
-            Spacer(Modifier.height(Dimens.Gap4))
-            ChittaButton("Delete this goal", { deleting = true }, kind = ButtonKind.Danger, modifier = Modifier.fillMaxWidth())
         }
-        if (adding) AmountAccountSheet(if (o.income) "Add money" else "Add a payment", "Amount", ui.accounts, o.accountId, confirmLabel = "Save", onSave = { amount, account, problem -> if (vm.contribute(o, amount, account, problem)) adding = false }, onDismiss = { adding = false })
-        if (deleting) ConfirmSheet("Delete ${o.name}?", listOf("The ${linked.size} linked ${if (linked.size == 1) "entry stays" else "entries stay"} in your ledger but are no longer linked to a goal.", "You can undo this for 10 seconds."), "Delete", { vm.deleteObjective(id); deleting = false; onBack() }, { deleting = false })
+        if (o != null) {
+            if (adding) AmountAccountSheet(if (o.income) "Add money" else "Add a payment", "Amount", ui.accounts, o.accountId, confirmLabel = "Save", onSave = { amount, account, problem -> if (vm.contribute(o, amount, account, problem)) adding = false }, onDismiss = { adding = false })
+            if (deleting) ConfirmSheet("Delete ${o.name}?", listOf("The ${linked.size} linked ${if (linked.size == 1) "entry stays" else "entries stay"} in your ledger but are no longer linked to a goal.", "You can undo this for 10 seconds."), "Delete", { vm.deleteObjective(id); deleting = false; onBack() }, { deleting = false })
+        }
+    }
     }
 }
 
@@ -235,69 +240,74 @@ fun LoanDetailScreen(vm: PlanViewModel, id: String, onBack: () -> Unit, onEdit: 
     var deleting by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     val c = ChittaTheme.colors
-    Column(Modifier.fillMaxSize()) {
-        TopBarDetail("Loan", onBack = onBack, actions = { IconAction(com.mansaketh.chitta.core.design.icons.ChittaIcons.Pencil, "Edit loan", onEdit) })
-        if (o == null) { if (!ui.loading) Gone("loan"); return@Column }
-        val linked = ui.entries.filter { it.objectiveLoanId == o.id }.sortedByDescending { it.dateMs }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.FabInset)) {
-            Text(o.name, style = ChittaTheme.type.headline, color = c.ink)
-            Row(Modifier.padding(vertical = Dimens.Gap2)) { Stamp(if (o.income) "Lent" else "Borrowed") }
-            if (terms == null) {
-                val p = remember(o, ui.entries) { Loans.progress(o, ui.entries) }
-                AmountText(p.outstanding, style = ChittaTheme.type.amountHero)
-                Text(if (o.income) "still owed to you" else "still to pay back", style = ChittaTheme.type.body, color = c.inkMuted)
-                Spacer(Modifier.height(Dimens.Gap3))
-                GaugeBar(p.gauge, "${o.name} repaid")
-                Spacer(Modifier.height(Dimens.Gap3))
-                Figure("Total", p.total); Figure("Repaid so far", p.repaid)
-                if (!p.overpaid.isZero) Figure("Paid beyond the total", p.overpaid)
-                Spacer(Modifier.height(Dimens.Gap4))
-                ChittaButton(if (o.income) "Record money back" else "Record a payment", { action = "repay" }, modifier = Modifier.fillMaxWidth())
-                ChittaButton(if (o.income) "Lend more" else "Borrow more", { action = "more" }, kind = ButtonKind.Secondary, modifier = Modifier.fillMaxWidth())
-            } else {
-                val p = remember(terms, linked) { Instalments.progress(terms, linked.sumOf { it.amount }, ui.zone) }
-                val sum = remember(terms) { Instalments.summarize(terms, ui.zone) }
-                val rows = remember(terms) { Instalments.schedule(terms, ui.zone) }
-                AmountText(p.outstanding, style = ChittaTheme.type.amountHero)
-                Text("still to pay of ${rupees(p.totalPayable)}", style = ChittaTheme.type.body, color = c.inkMuted)
-                Spacer(Modifier.height(Dimens.Gap3)); GaugeBar(p.gauge, "${o.name} repaid"); Spacer(Modifier.height(Dimens.Gap3))
-                Figure("Borrowed", sum.principal); Figure("Interest", sum.totalInterest); Figure("GST on interest", sum.gstOnInterest)
-                if (!sum.fee.isZero) { Figure("Fee", sum.fee); Figure("GST on fee", sum.gstOnFee) }
-                // Only instalment loans can be shared: a loan without terms has nothing a viewer could see.
-                com.mansaketh.chitta.ui.household.sharingLine(vm.shared, SharedItems.KIND_LOAN, o.id)?.let { line -> ValueRow("Who sees it", line, onClick = { sharing = true }) }
-                com.mansaketh.chitta.ui.household.editedByLine(vm.shared, SharedItems.KIND_LOAN, o.id)?.let { Text(it, style = ChittaTheme.type.label, color = c.inkMuted) }
-                if (terms.note.isNotBlank()) ValueRow("Note", terms.note)
-                FootNote("Interest is worked on the balance left each month; the last instalment is adjusted so the loan ends at zero. Tick an instalment when you have paid it.")
-                Section("Instalments")
-                rows.forEach { r ->
-                    val paid = r.number in terms.paidInstalments
-                    Row(Modifier.fillMaxWidth().heightIn(min = Dimens.RowMin).pressClickable(role = Role.Checkbox) { vm.tick(terms, r.number, !paid) }, verticalAlignment = Alignment.CenterVertically) {
-                        TickBox(paid, Modifier.semantics { contentDescription = if (paid) "Paid" else "Not paid" })
-                        Spacer(Modifier.width(Dimens.Gap3))
-                        Column(Modifier.weight(1f)) {
-                            Text("${r.number}. ${dateText(r.dueMs, ui.zone)}", style = ChittaTheme.type.body, color = c.ink)
-                            Text("interest ${rupees(r.interest)}, principal ${rupees(r.principalPart)}", style = ChittaTheme.type.label, color = c.inkMuted)
+    val linked = if (o == null) emptyList() else ui.entries.filter { it.objectiveLoanId == o.id }.sortedByDescending { it.dateMs }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBarDetail("Loan", onBack = onBack, actions = { IconAction(com.mansaketh.chitta.core.design.icons.ChittaIcons.Pencil, "Edit loan", onEdit) })
+            if (o == null) { if (!ui.loading) Gone("loan"); return@Column }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.FabInset)) {
+                Text(o.name, style = ChittaTheme.type.headline, color = c.ink)
+                Row(Modifier.padding(vertical = Dimens.Gap2)) { Stamp(if (o.income) "Lent" else "Borrowed") }
+                if (terms == null) {
+                    val p = remember(o, ui.entries) { Loans.progress(o, ui.entries) }
+                    AmountText(p.outstanding, style = ChittaTheme.type.amountHero)
+                    Text(if (o.income) "still owed to you" else "still to pay back", style = ChittaTheme.type.body, color = c.inkMuted)
+                    Spacer(Modifier.height(Dimens.Gap3))
+                    GaugeBar(p.gauge, "${o.name} repaid")
+                    Spacer(Modifier.height(Dimens.Gap3))
+                    Figure("Total", p.total); Figure("Repaid so far", p.repaid)
+                    if (!p.overpaid.isZero) Figure("Paid beyond the total", p.overpaid)
+                    Spacer(Modifier.height(Dimens.Gap4))
+                    ChittaButton(if (o.income) "Record money back" else "Record a payment", { action = "repay" }, modifier = Modifier.fillMaxWidth())
+                    ChittaButton(if (o.income) "Lend more" else "Borrow more", { action = "more" }, kind = ButtonKind.Secondary, modifier = Modifier.fillMaxWidth())
+                } else {
+                    val p = remember(terms, linked) { Instalments.progress(terms, linked.sumOf { it.amount }, ui.zone) }
+                    val sum = remember(terms) { Instalments.summarize(terms, ui.zone) }
+                    val rows = remember(terms) { Instalments.schedule(terms, ui.zone) }
+                    AmountText(p.outstanding, style = ChittaTheme.type.amountHero)
+                    Text("still to pay of ${rupees(p.totalPayable)}", style = ChittaTheme.type.body, color = c.inkMuted)
+                    Spacer(Modifier.height(Dimens.Gap3)); GaugeBar(p.gauge, "${o.name} repaid"); Spacer(Modifier.height(Dimens.Gap3))
+                    Figure("Borrowed", sum.principal); Figure("Interest", sum.totalInterest); Figure("GST on interest", sum.gstOnInterest)
+                    if (!sum.fee.isZero) { Figure("Fee", sum.fee); Figure("GST on fee", sum.gstOnFee) }
+                    // Only instalment loans can be shared: a loan without terms has nothing a viewer could see.
+                    com.mansaketh.chitta.ui.household.sharingLine(vm.shared, SharedItems.KIND_LOAN, o.id)?.let { line -> ValueRow("Who sees it", line, onClick = { sharing = true }) }
+                    com.mansaketh.chitta.ui.household.editedByLine(vm.shared, SharedItems.KIND_LOAN, o.id)?.let { Text(it, style = ChittaTheme.type.label, color = c.inkMuted) }
+                    if (terms.note.isNotBlank()) ValueRow("Note", terms.note)
+                    FootNote("Interest is worked on the balance left each month; the last instalment is adjusted so the loan ends at zero. Tick an instalment when you have paid it.")
+                    Section("Instalments")
+                    rows.forEach { r ->
+                        val paid = r.number in terms.paidInstalments
+                        Row(Modifier.fillMaxWidth().heightIn(min = Dimens.RowMin).pressClickable(role = Role.Checkbox) { vm.tick(terms, r.number, !paid) }, verticalAlignment = Alignment.CenterVertically) {
+                            TickBox(paid, Modifier.semantics { contentDescription = if (paid) "Paid" else "Not paid" })
+                            Spacer(Modifier.width(Dimens.Gap3))
+                            Column(Modifier.weight(1f)) {
+                                Text("${r.number}. ${dateText(r.dueMs, ui.zone)}", style = ChittaTheme.type.body, color = c.ink)
+                                Text("interest ${rupees(r.interest)}, principal ${rupees(r.principalPart)}", style = ChittaTheme.type.label, color = c.inkMuted)
+                            }
+                            AmountText(r.totalDue, style = ChittaTheme.type.amountSmall)
                         }
-                        AmountText(r.totalDue, style = ChittaTheme.type.amountSmall)
+                        HairlineRule()
                     }
-                    HairlineRule()
+                }
+                if (linked.isNotEmpty()) {
+                    Section("Entries")
+                    linked.forEach { EntryLine(it, ui) { onOpenEntry(it.id) } }
+                }
+                Spacer(Modifier.height(Dimens.Gap4))
+                ChittaButton("Delete this loan", { deleting = true }, kind = ButtonKind.Danger, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        if (o != null) {
+            when (action) {
+                "repay", "more" -> {
+                    val more = action == "more"
+                    AmountAccountSheet(if (more) (if (o.income) "Lend more" else "Borrow more") else (if (o.income) "Money back" else "Payment"), "Amount", ui.accounts, o.accountId, confirmLabel = "Save",
+                        onSave = { amount, account, problem -> if (vm.repay(o, amount, account, more, problem)) action = null }, onDismiss = { action = null })
                 }
             }
-            if (linked.isNotEmpty()) {
-                Section("Entries")
-                linked.forEach { EntryLine(it, ui) { onOpenEntry(it.id) } }
-            }
-            Spacer(Modifier.height(Dimens.Gap4))
-            ChittaButton("Delete this loan", { deleting = true }, kind = ButtonKind.Danger, modifier = Modifier.fillMaxWidth())
+            if (sharing) com.mansaketh.chitta.ui.household.ShareSheet(vm.shared, SharedItems.KIND_LOAN, o.id, o.name) { sharing = false }
+            if (deleting) ConfirmSheet("Delete ${o.name}?", listOf("The ${linked.size} linked ${if (linked.size == 1) "entry stays" else "entries stay"} in your ledger but are no longer part of a loan.", "You can undo this for 10 seconds."), "Delete", { vm.deleteObjective(id); deleting = false; onBack() }, { deleting = false })
         }
-        when (action) {
-            "repay", "more" -> {
-                val more = action == "more"
-                AmountAccountSheet(if (more) (if (o.income) "Lend more" else "Borrow more") else (if (o.income) "Money back" else "Payment"), "Amount", ui.accounts, o.accountId, confirmLabel = "Save",
-                    onSave = { amount, account, problem -> if (vm.repay(o, amount, account, more, problem)) action = null }, onDismiss = { action = null })
-            }
-        }
-        if (sharing) com.mansaketh.chitta.ui.household.ShareSheet(vm.shared, SharedItems.KIND_LOAN, o.id, o.name) { sharing = false }
-        if (deleting) ConfirmSheet("Delete ${o.name}?", listOf("The ${linked.size} linked ${if (linked.size == 1) "entry stays" else "entries stay"} in your ledger but are no longer part of a loan.", "You can undo this for 10 seconds."), "Delete", { vm.deleteObjective(id); deleting = false; onBack() }, { deleting = false })
+    }
     }
 }
