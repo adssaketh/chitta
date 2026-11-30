@@ -227,7 +227,6 @@ fun GoalDetailScreen(vm: PlanViewModel, id: String, onBack: () -> Unit, onEdit: 
             if (deleting) ConfirmSheet("Delete ${o.name}?", listOf("The ${linked.size} linked ${if (linked.size == 1) "entry stays" else "entries stay"} in your ledger but are no longer linked to a goal.", "You can undo this for 10 seconds."), "Delete", { vm.deleteObjective(id); deleting = false; onBack() }, { deleting = false })
         }
     }
-    }
 }
 
 // ---------------------------------------------------------------- Loan detail (PDF p.21)
@@ -308,6 +307,5 @@ fun LoanDetailScreen(vm: PlanViewModel, id: String, onBack: () -> Unit, onEdit: 
             if (sharing) com.mansaketh.chitta.ui.household.ShareSheet(vm.shared, SharedItems.KIND_LOAN, o.id, o.name) { sharing = false }
             if (deleting) ConfirmSheet("Delete ${o.name}?", listOf("The ${linked.size} linked ${if (linked.size == 1) "entry stays" else "entries stay"} in your ledger but are no longer part of a loan.", "You can undo this for 10 seconds."), "Delete", { vm.deleteObjective(id); deleting = false; onBack() }, { deleting = false })
         }
-    }
     }
 }
