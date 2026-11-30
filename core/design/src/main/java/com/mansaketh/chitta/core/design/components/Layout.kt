@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -133,7 +134,7 @@ fun SheetSurface(
         modifier
             .fillMaxWidth()
             // A tap on the sheet's own background must not fall through to the dim layer behind it, which would close the sheet (D314).
-            .pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { } }
+            .pointerInput(Unit) { detectTapGestures { } }
             .clip(Shapes.Sheet)
             .background(c.surface)
             .padding(horizontal = Dimens.Margin)
