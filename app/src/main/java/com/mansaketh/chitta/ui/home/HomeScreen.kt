@@ -137,6 +137,16 @@ fun HomeScreen(
                         BudgetRing(hero.ring, diameter = Dimens.RingHome, animate = true)
                     }
                 }
+                // Household together (D311): under the big figure, everyone's "for spending" accounts added up (yours counted before bills,
+                // as on the sheet). Only while the owner shows balances and somebody else has shared theirs.
+                val cashNow = ui.cash
+                if (household.on && household.members.isNotEmpty() && cashNow != null) {
+                    val together = Paise(cashNow.balances.value + household.members.sumOf { it.spendingPaise })
+                    Text(
+                        "Household together ${amt(together)}".rupeeAware(), style = ChittaTheme.type.rowMeta14, color = c.inkMuted,
+                        modifier = Modifier.padding(top = Dimens.Gap2).clickable { sheet = "explain" },
+                    )
+                }
                 if (choice.warn) {
                     Text("Your cash is lower than your budget says. The cash figure is the safer one.", style = ChittaTheme.type.body, color = c.warningText, modifier = Modifier.padding(top = Dimens.Gap2))
                 }
