@@ -79,6 +79,7 @@ fun HomeScreen(
 ) {
     val ui by vm.ui.collectAsState()
     val waiting by vm.waiting.collectAsState()
+    val household by vm.household.state.collectAsState()
     val firstDay by vm.prefs.firstDay.collectAsState()
     var sheet by remember { mutableStateOf<String?>(null) }
     val c = ChittaTheme.colors
@@ -226,6 +227,22 @@ fun HomeScreen(
                                 title = "Total", titleStyle = ChittaTheme.type.bodyMedium, rule = false,
                                 trailing = { AmountText(data.total, style = ChittaTheme.type.amount, fallbackStyles = listOf(ChittaTheme.type.rowAmount)) },
                             )
+                            // Household together (D310): what the others let you see, added to your own Total. Shown only, same rule as the Accounts page.
+                            if (household.on && household.members.isNotEmpty()) {
+                                household.members.forEach { m ->
+                                    ListRow(title = m.name, trailing = { AmountText(Paise(m.totalPaise), style = ChittaTheme.type.rowAmount) })
+                                }
+                                InkRule()
+                                ListRow(
+                                    title = "Household together", titleStyle = ChittaTheme.type.bodyMedium, rule = false,
+                                    trailing = {
+                                        AmountText(
+                                            Paise(data.total.value + household.members.sumOf { it.totalPaise }),
+                                            style = ChittaTheme.type.amount, fallbackStyles = listOf(ChittaTheme.type.rowAmount),
+                                        )
+                                    },
+                                )
+                            }
                             if (data.otherCurrency > 0) Muted("${data.otherCurrency} in another currency, not added in.")
                         }
                         is SectionData.RecentData -> {

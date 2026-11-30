@@ -13,6 +13,7 @@
 - Undo bar (D306): swipe it sideways to dismiss it instead of waiting out the 10 seconds.
 - Members' balances (D307, D308): with the owner's switch on, each person's account balances show under Accounts, with a Household together total.
 - Cash check (D309): its breakdown sheet adds everyone's spending accounts together when the household shares balances.
+- Home (D310): the Balances section shows the other members' totals and a Household together line.
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 
