@@ -76,6 +76,7 @@ fun HomeScreen(
     onCustomise: () -> Unit,
     onOpenReview: () -> Unit = {},
     onOpenBell: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {},
 ) {
     val ui by vm.ui.collectAsState()
     val waiting by vm.waiting.collectAsState()
@@ -231,20 +232,20 @@ fun HomeScreen(
                         is SectionData.BalancesData -> {
                             // One line per account name with an ellipsis and at least 16 dp before the amount.
                             data.rows.forEach { (a, bal) ->
-                                ListRow(title = a.name, trailing = { AmountText(bal, style = ChittaTheme.type.rowAmount) })
+                                ListRow(title = a.name, onClick = onOpenAccounts, trailing = { AmountText(bal, style = ChittaTheme.type.rowAmount) })
                             }
                             ListRow(
-                                title = "Total", titleStyle = ChittaTheme.type.bodyMedium, rule = false,
+                                title = "Total", titleStyle = ChittaTheme.type.bodyMedium, rule = false, onClick = onOpenAccounts,
                                 trailing = { AmountText(data.total, style = ChittaTheme.type.amount, fallbackStyles = listOf(ChittaTheme.type.rowAmount)) },
                             )
                             // Household together (D310): what the others let you see, added to your own Total. Shown only, same rule as the Accounts page.
                             if (household.on && household.members.isNotEmpty()) {
                                 household.members.forEach { m ->
-                                    ListRow(title = m.name, trailing = { AmountText(Paise(m.totalPaise), style = ChittaTheme.type.rowAmount) })
+                                    ListRow(title = m.name, onClick = onOpenAccounts, trailing = { AmountText(Paise(m.totalPaise), style = ChittaTheme.type.rowAmount) })
                                 }
                                 InkRule()
                                 ListRow(
-                                    title = "Household together", titleStyle = ChittaTheme.type.bodyMedium, rule = false,
+                                    title = "Household together", titleStyle = ChittaTheme.type.bodyMedium, rule = false, onClick = onOpenAccounts,
                                     trailing = {
                                         AmountText(
                                             Paise(data.total.value + household.members.sumOf { it.totalPaise }),

@@ -102,12 +102,14 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setContent {
             val themeName by uiPrefs.themeMode.collectAsState()
+            val expressiveLook by uiPrefs.expressiveLook.collectAsState()
+            val expressiveDark: Boolean? = when (expressiveLook) { "light" -> false; "dark" -> true; else -> null }
             val vibrationKey by uiPrefs.vibration.collectAsState()
             val animationsOn by uiPrefs.animations.collectAsState()
             val mode = when (themeName) { "paper" -> ThemeMode.Paper; "ink" -> ThemeMode.Ink; "expressive" -> ThemeMode.Expressive; else -> ThemeMode.System }
             // The status and navigation bar icons follow the app's own theme (dark icons on Paper, light on Ink), not the phone's dark mode.
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
-            val darkTheme = when (mode) { ThemeMode.Paper -> false; ThemeMode.Ink -> true; else -> systemDark }
+            val darkTheme = when (mode) { ThemeMode.Paper -> false; ThemeMode.Ink -> true; ThemeMode.Expressive -> expressiveDark ?: systemDark; else -> systemDark }
             androidx.compose.runtime.DisposableEffect(darkTheme) {
                 val bar = if (darkTheme) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
@@ -133,7 +135,7 @@ class MainActivity : FragmentActivity() {
                 androidx.compose.ui.platform.LocalHapticFeedback provides haptics,
                 com.mansaketh.chitta.core.design.theme.LocalAnimationsOn provides animationsOn,
             ) {
-            ChittaTheme(mode = mode, hideAmounts = hide) {
+            ChittaTheme(mode = mode, hideAmounts = hide, expressiveDark = expressiveDark) {
                 val vms = com.mansaketh.chitta.ui.AppViewModels(root, ledger, quickAdd, detail, manage, imports, plan, home, insights, settings, csvImport, intake, rules, automation, assets, cloud, sync, household)
                 if (locked) {
                     // While locked nothing from the book is composed, so nothing can be read or heard from behind the lock.

@@ -243,10 +243,13 @@ private fun Main(vms: AppViewModels, hidden: Boolean, onToggleHide: () -> Unit, 
                                     vms.home, hidden, onToggleHide,
                                     onOpenEntry = { push("detail:$it") }, onOpenBudget = { push("budget:$it") }, onOpenGoal = { push("goal:$it") }, onOpenLoan = { push("loan:$it") },
                                     onOpenPlan = { tabChoice = TabKey.Plan.key; planTab = 3 }, onOpenLedger = { tabChoice = TabKey.Ledger.key }, onCustomise = { push("customise") },
-                                    onOpenReview = { push("month-review") }, onOpenBell = { push("intake") },
+                                    onOpenReview = { push("month-review") }, onOpenBell = { push("intake") }, onOpenAccounts = { push("accounts") },
                                 )
                                 TabKey.Ledger.key -> LedgerScreen(vms.ledger, onOpen = { push("detail:$it") }, onAdd = { openAdd() }, onBringIn = { push("intake") })
-                                TabKey.Insights.key -> InsightsScreen(vms.insights, onOpenEntry = { push("detail:$it") })
+                                TabKey.Insights.key -> InsightsScreen(
+                                    vms.insights, onOpenEntry = { push("detail:$it") }, onOpenPage = { push(it) },
+                                    onOpenLoans = { tabChoice = TabKey.Plan.key; planTab = 2; stack = emptyList() },
+                                )
                                 TabKey.Accounts.key -> AccountsScreen(vms.manage, onBack = { tabChoice = "" }, onTransfer = { openAdd(EntryType.Transfer) }, onOpenFunds = { push("mutual-funds") }, onOpenAssets = { push("assets") })
                                 TabKey.Plan.key -> PlanScreen(vms.plan, planTab, { planTab = it }, { push(it) }, { planSheet = it })
                                 TabKey.Budgets.key -> PlanScreen(vms.plan, 0, { tabChoice = TabKey.Plan.key; planTab = it }, { push(it) }, { planSheet = it })

@@ -18,7 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.mansaketh.chitta.core.design.icons.ChittaIcons
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -62,7 +64,7 @@ private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGL
  * period or running totals) and Net worth over time. Every number comes from `Insights`, `History` and `NetWorth` in `:core:domain`.
  */
 @Composable
-fun InsightsScreen(vm: InsightsViewModel, onOpenEntry: (String) -> Unit) {
+fun InsightsScreen(vm: InsightsViewModel, onOpenEntry: (String) -> Unit, onOpenPage: (String) -> Unit = {}, onOpenLoans: () -> Unit = {}) {
     val ui by vm.ui.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     var sheet by remember { mutableStateOf<String?>(null) }
@@ -82,7 +84,7 @@ fun InsightsScreen(vm: InsightsViewModel, onOpenEntry: (String) -> Unit) {
                 when (tab) {
                     0 -> CurrentTab(ui, onRange = { sheet = "range" }, onAccounts = { sheet = "accounts" }, onIncome = vm::showIncome, onDrill = vm::openDrill)
                     1 -> HistoryTab(ui, onBucket = vm::setBucket, onCumulative = vm::setCumulative, onAccounts = { sheet = "accounts" })
-                    2 -> NetWorthTab(ui)
+                    2 -> NetWorthTab(ui, onOpenPage, onOpenLoans)
                     else -> MonthReviewContent(ui, onMonth = vm::setReviewMonth)
                 }
             }
@@ -284,10 +286,21 @@ private fun CurrentTab(ui: InsightsUi, onRange: () -> Unit, onAccounts: () -> Un
 }
 
 @Composable
-private fun TotalRow(label: String, amount: Paise, bold: Boolean = false) {
-    Row(Modifier.fillMaxWidth().heightIn(min = Dimens.RowMin), verticalAlignment = Alignment.CenterVertically) {
+private fun TotalRow(label: String, amount: Paise, bold: Boolean = false, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.RowMin)
+            .then(if (onClick != null) Modifier.pressClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, style = if (bold) ChittaTheme.type.bodyMedium else ChittaTheme.type.body, color = if (bold) ChittaTheme.colors.ink else ChittaTheme.colors.inkMuted, modifier = Modifier.weight(1f))
         AmountText(amount, style = if (bold) ChittaTheme.type.amount else ChittaTheme.type.amountSmall)
+        // The caret says this row opens its own page (the same one the PDF's Accounts rows carry).
+        if (onClick != null) {
+            Spacer(Modifier.width(Dimens.Space2))
+            Icon(ChittaIcons.CaretRight, contentDescription = null, tint = ChittaTheme.colors.inkMuted, modifier = Modifier.size(Dimens.IconCaret))
+        }
     }
     HairlineRule()
 }
@@ -345,7 +358,7 @@ private fun HistoryTab(ui: InsightsUi, onBucket: (Bucket) -> Unit, onCumulative:
 // ---------------------------------------------------------------------------------------------------- Net worth
 
 @Composable
-private fun NetWorthTab(ui: InsightsUi) {
+private fun NetWorthTab(ui: InsightsUi, onOpenPage: (String) -> Unit, onOpenLoans: () -> Unit) {
     val c = ChittaTheme.colors
     val now = ui.netNow ?: return
     Spacer(Modifier.height(Dimens.Gap4))
@@ -354,15 +367,15 @@ private fun NetWorthTab(ui: InsightsUi) {
     Text("As of ${dateText(ui.nowMs, ui.zone)}", style = ChittaTheme.type.label, color = c.inkMuted)
     Spacer(Modifier.height(Dimens.SectionGap))
     HairlineRule()
-    TotalRow("Accounts", now.accounts)
-    if (now.depositCount > 0) TotalRow("Fixed deposits", now.deposits)
-    if (now.fundCount > 0) TotalRow("Mutual funds", now.funds)
-    if (now.npsCount > 0) TotalRow("NPS", now.nps)
-    if (now.goldCount > 0) TotalRow("Gold", now.gold)
-    if (now.epfCount > 0) TotalRow("EPF", now.epf)
-    if (now.ppfCount > 0) TotalRow("PPF", now.ppf)
-    TotalRow("Owed to you", now.owedToYou)
-    TotalRow("You owe", now.youOwe)
+    TotalRow("Accounts", now.accounts, onClick = { onOpenPage("accounts") })
+    if (now.depositCount > 0) TotalRow("Fixed deposits", now.deposits, onClick = { onOpenPage("accounts") })
+    if (now.fundCount > 0) TotalRow("Mutual funds", now.funds, onClick = { onOpenPage("mutual-funds") })
+    if (now.npsCount > 0) TotalRow("NPS", now.nps, onClick = { onOpenPage("mutual-funds") })
+    if (now.goldCount > 0) TotalRow("Gold", now.gold, onClick = { onOpenPage("assets") })
+    if (now.epfCount > 0) TotalRow("EPF", now.epf, onClick = { onOpenPage("assets") })
+    if (now.ppfCount > 0) TotalRow("PPF", now.ppf, onClick = { onOpenPage("assets") })
+    TotalRow("Owed to you", now.owedToYou, onClick = onOpenLoans)
+    TotalRow("You owe", now.youOwe, onClick = onOpenLoans)
     now.fundsPriceDate?.let { Text("Mutual funds at their price of ${priceDay(it)}.", style = ChittaTheme.type.label, color = c.inkMuted) }
     now.npsPriceDate?.let { Text("NPS at its statement price of ${priceDay(it)}.", style = ChittaTheme.type.label, color = c.inkMuted) }
     // Gold, EPF and PPF are typed in: say how old the oldest value is, so a stale figure is never mistaken for a fresh one.

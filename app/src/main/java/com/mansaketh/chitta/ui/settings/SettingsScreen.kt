@@ -63,7 +63,11 @@ internal fun closeApp(activity: FragmentActivity?) {
 
 private fun onOff(v: Boolean) = if (v) "On" else "Off"
 
-private fun themeLabel(k: String) = when (k) { "paper" -> "Paper (light)"; "ink" -> "Ink (dark)"; "expressive" -> "Material 3 Expressive"; else -> "Follow the phone" }
+private fun themeLabel(k: String, look: String = "system") = when (k) {
+    "paper" -> "Paper (light)"; "ink" -> "Ink (dark)"
+    "expressive" -> "Material 3 Expressive" + when (look) { "light" -> " (light)"; "dark" -> " (dark)"; else -> "" }
+    else -> "Follow the phone"
+}
 
 /**
  * Settings, as far as this phase goes: Security, Backup and restore (with Google Drive backup, Phase 9a), Import and export, Data.
@@ -74,6 +78,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (String) -
     val waiting by vm.pendingIntake.collectAsState()
     val ui by vm.ui.collectAsState()
     val theme by vm.themeMode.collectAsState()
+    val expressiveLook by vm.expressiveLook.collectAsState()
     val vibrate by vm.vibration.collectAsState()
     val animations by vm.animations.collectAsState()
     val c = ChittaTheme.colors
@@ -125,7 +130,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (String) -
             if (ui.busy) Text("Working. Keep this screen open.", style = ChittaTheme.type.label, color = c.inkMuted, modifier = Modifier.padding(bottom = Dimens.Gap2))
 
             ExpandGroup("Look and feel", icon = com.mansaketh.chitta.core.design.icons.KitIcons.Palette, initiallyExpanded = true) {
-                ValueRow("Theme", themeLabel(theme), onClick = { sheet = "theme" })
+                ValueRow("Theme", themeLabel(theme, expressiveLook), onClick = { sheet = "theme" })
                 ValueRow("Vibration strength", com.mansaketh.chitta.ui.VibrationLevel.of(vibrate).label, onClick = { sheet = "vibration" })
                 SwitchRow("Animations", animations, { vm.setAnimations(it) })
             }
@@ -188,7 +193,13 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (String) -
         "theme" -> ChoiceSheet(
             "Theme",
             listOf("system" to "Follow the phone", "paper" to "Paper (light)", "ink" to "Ink (dark)", "expressive" to "Material 3 Expressive").map { (k, label) -> Choice(label, k, selected = k == theme) },
-            { vm.setThemeMode(it); sheet = null }, { sheet = null },
+            // Material 3 Expressive asks light or dark next (D312); the others close at once.
+            { vm.setThemeMode(it); sheet = if (it == "expressive") "expressive-look" else null }, { sheet = null },
+        )
+        "expressive-look" -> ChoiceSheet(
+            "Material 3 Expressive",
+            listOf("system" to "Follow the phone", "light" to "Light", "dark" to "Dark").map { (k, label) -> Choice(label, k, selected = k == expressiveLook) },
+            { vm.setExpressiveLook(it); sheet = null }, { sheet = null },
         )
         "diagnostics" -> com.mansaketh.chitta.ui.BottomOverlay({ sheet = null }, handle = false) {
             var report by remember { mutableStateOf(com.mansaketh.chitta.diagnostics.Diagnostics.report(context)) }

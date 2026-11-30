@@ -49,12 +49,15 @@ fun ChittaTheme(
     mode: ThemeMode = ThemeMode.System,
     hideAmounts: Boolean = false,
     accent: Color? = null,
+    /** Material 3 Expressive only: true for dark, false for light, null to follow the phone (D312). */
+    expressiveDark: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
         ThemeMode.Paper -> false
         ThemeMode.Ink -> true
-        ThemeMode.System, ThemeMode.Expressive -> isSystemInDarkTheme()
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Expressive -> expressiveDark ?: isSystemInDarkTheme()
     }
     val context = LocalContext.current
     // Expressive: wallpaper colours win over a custom accent (the accent picker only tints Paper and Ink).

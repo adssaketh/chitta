@@ -15,6 +15,8 @@
 - Cash check (D309): its breakdown sheet adds everyone's spending accounts together when the household shares balances.
 - Home (D310): the Balances section shows the other members' totals and a Household together line.
 - Home (D311): a "Household together" line sits under the big figure and opens the Cash check breakdown.
+- Theme (D312): Material 3 Expressive now asks Follow the phone, Light or Dark.
+- Links (D313): Net worth rows open Accounts, Funds, Assets or Plan > Loans; Home's balance rows open Accounts.
 - Not built: the live-tile flip (nothing in the PDF to flip).
 - Not verified: nothing was compiled or run here (no Android SDK in this workspace); the GitHub build is the first check. The lean's direction (towards or away from the finger) and the turnstile feel need a phone.
 

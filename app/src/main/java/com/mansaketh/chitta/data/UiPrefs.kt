@@ -58,6 +58,11 @@ class UiPrefs @Inject constructor(@ApplicationContext context: Context) {
     val themeMode: StateFlow<String> = _theme
     fun setThemeMode(v: String) { _theme.value = v; p.edit().putString("theme", v).apply() }
 
+    /** Light or dark for Material 3 Expressive: "system" (default), "light" or "dark" (D312). The other themes ignore it. */
+    private val _expressiveLook = MutableStateFlow(p.getString("expressiveLook", "system") ?: "system")
+    val expressiveLook: StateFlow<String> = _expressiveLook
+    fun setExpressiveLook(v: String) { _expressiveLook.value = v; p.edit().putString("expressiveLook", v).apply() }
+
     /** Strength of the app's vibrations: "off", "light", "medium" (default) or "strong". The first version had an on/off switch only; off carries over. */
     private val _vibration = MutableStateFlow(p.getString("vibration", null) ?: if (p.getBoolean("vibrations", true)) "medium" else "off")
     val vibration: StateFlow<String> = _vibration

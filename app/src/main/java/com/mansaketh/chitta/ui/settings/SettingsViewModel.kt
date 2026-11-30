@@ -70,6 +70,8 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
     val themeMode: StateFlow<String> = uiPrefs.themeMode
     fun setThemeMode(v: String) = uiPrefs.setThemeMode(v)
+    val expressiveLook: StateFlow<String> = uiPrefs.expressiveLook
+    fun setExpressiveLook(v: String) = uiPrefs.setExpressiveLook(v)
     val vibration: StateFlow<String> = uiPrefs.vibration
     fun setVibration(v: String) = uiPrefs.setVibration(v)
     val animations: StateFlow<Boolean> = uiPrefs.animations
