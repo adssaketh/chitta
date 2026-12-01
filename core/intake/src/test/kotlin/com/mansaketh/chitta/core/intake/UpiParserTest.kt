@@ -55,14 +55,45 @@ class UpiParserTest {
         assertNull(UpiParser.parsePhonePeScreenshot("Transaction Successful\n₹10\nPaid to\nTEST"))
     }
 
-    @Test fun rupeeSignReadAsSevenIsDroppedAndMarkedUnconfirmed() {
-        // "₹286" came out as "7286" on both lines; no rupee sign anywhere
-        val e = UpiParser.parsePhonePeScreenshot("Transaction Successful\n7286\nPaid to\nTEST SHOP\n7286\n1:00 pm on 07 Nov 2026")!!
-        assertEquals(28600L, e.amountPaise)
+    private fun page(top: String, bottom: String = top) =
+        "Transaction Successful\n10:28 am on 10 Aug 2026\nPaid to\nZEPTO MARKETPLACE\n$top\nTransfer Details\nPhonePe Transaction ID\nT2608101028407665245203\nDebited from\nXXXXXX1327\n$bottom\nUTR: 452778932757"
+
+    @Test fun rupeeSignReadAsSevenIsDroppedWhenTwoLinesAgree() {
+        // Phase 13: "₹99" came out as "799" on both lines (the Zepto page); no rupee sign anywhere
+        val e = UpiParser.parsePhonePeScreenshot(page("799"))!!
+        assertEquals(9900L, e.amountPaise)
+        assertFalse(e.amountUnconfirmed)
+        // "₹6,115" as "76,115" and "₹286" as "7286"
+        assertEquals(611500L, UpiParser.parsePhonePeScreenshot(page("76,115"))!!.amountPaise)
+        assertEquals(28600L, UpiParser.parsePhonePeScreenshot(page("7286"))!!.amountPaise)
+        assertEquals(53466L, UpiParser.parsePhonePeScreenshot(page("7534.66"))!!.amountPaise)
+        assertFalse(UpiParser.parsePhonePeScreenshot(page("7534.66"))!!.amountUnconfirmed)
+    }
+
+    @Test fun sevenWithACommaOrPointIsARealDigit() {
+        assertEquals(728600L, UpiParser.parsePhonePeScreenshot(page("7,286"))!!.amountPaise)
+        assertEquals(750L, UpiParser.parsePhonePeScreenshot(page("7.50"))!!.amountPaise)
+    }
+
+    @Test fun oneUnsignedLineAloneStillNeedsACheck() {
+        val e = UpiParser.parsePhonePeScreenshot("Transaction Successful\n799\nPaid to\nTEST SHOP\n1:00 pm on 07 Nov 2026")!!
+        assertEquals(9900L, e.amountPaise)
         assertTrue(e.amountUnconfirmed)
-        // a real thousand has a comma, so its 7 is kept
-        val big = UpiParser.parsePhonePeScreenshot("Transaction Successful\n7,286\nPaid to\nTEST SHOP\n7,286\n1:00 pm on 07 Nov 2026")!!
-        assertEquals(728600L, big.amountPaise)
+        // two lines that disagree can be trusted even less
+        assertTrue(UpiParser.parsePhonePeScreenshot(page("799", "7150"))!!.amountUnconfirmed)
+    }
+
+    @Test fun signedAmountsFromRealPagesAreExact() {
+        assertEquals(236564L, UpiParser.parsePhonePeScreenshot(page("₹2,365.64"))!!.amountPaise)
+        assertEquals(53466L, UpiParser.parsePhonePeScreenshot(page("₹534.66"))!!.amountPaise)
+        assertEquals(611500L, UpiParser.parsePhonePeScreenshot(page("₹6,115"))!!.amountPaise)
+    }
+
+    @Test fun knownAccountWithNoWalletGoesIntoTheAccountOfThatName() {
+        val known = KnownAccounts.parse("""{"version":1,"accounts":[{"key":"sbi:savings:1327","name":"Saketh - SBI Savings"}]}""")
+        val row = UpiParser.toRow(UpiParser.parsePhonePeScreenshot(page("799"))!!, known, java.time.ZoneId.of("Asia/Kolkata"))
+        assertEquals("Saketh - SBI Savings", row.walletName)
+        assertTrue(row.tickByDefault)
     }
 
     @Test fun disagreeingSignedAmountsNeedACheck() {

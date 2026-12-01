@@ -241,6 +241,36 @@ class IntakeStore @Inject constructor(
         if (updated.isNotEmpty()) ledger.update(updated)
     }
 
+    /**
+     * Phase 13: payments read from a PhonePe / UPI screenshot, statement or CSV are saved on their own when they are confident (same rule as bank
+     * messages), with one Undo. A payment that is the other half of an entry already in the book only adds its details to that entry. Rows that
+     * are not confident are left for the review list. Returns how many were saved and how many were matched.
+     */
+    suspend fun autoSavePayments(plan: IntakePlan): Pair<Int, Int> = mutex.withLock {
+        applyClaims(plan.claims)
+        val toMake = plan.toAutoSave.filter { it.accountId == null }.mapNotNull { it.newAccountName }.distinctBy { it.lowercase() }
+        val made = toMake.map { createAccount(it) }
+        val ctxAccounts = planContext().accounts
+        val auto = IntakePlanner.autoEntries(plan, ctxAccounts, clock.nowMs(), ids::newId)
+        val autoIds = plan.toAutoSave.filter { it.autoSaveable }.map { it.row.sourceId }
+        val claimIds = plan.claims.map { it.row.sourceId }
+        if (auto.isNotEmpty()) {
+            if (auto.size >= RESTORE_POINT_FROM) restore.create(RestoreKind.BeforeImport)
+            ledger.add(auto)
+            val saved = auto.map { it.id }
+            // a bank message that joined a payment page leaves the waiting list; Undo puts it back
+            val back = withContext(Dispatchers.IO) { readItems(File(dir, PENDING)).filter { idOf(it) in autoIds } }
+            val checks = plan.toAutoSave.count { it.needsCheck && it.autoSaveable }
+            undo.post("Saved ${auto.size} from your payments" + (if (checks > 0) ", $checks marked Check" else "") +
+                (if (made.isNotEmpty()) ". New ${if (made.size == 1) "account" else "accounts"}: ${made.joinToString { it.name }}" else "")) {
+                ledger.delete(saved)
+                mutex.withLock { withContext(Dispatchers.IO) { addTo(PENDING, back); _pending.value = readItems(File(dir, PENDING)).size } }
+            }
+        }
+        withContext(Dispatchers.IO) { removeFromPending(autoIds + claimIds); _pending.value = readItems(File(dir, PENDING)).size }
+        auto.size to plan.claims.size
+    }
+
     // ---------------------------------------------------------------- saving what the person reviewed
     /** Saves the ticked, saveable rows. A restore point is made first; the entries can be undone for 10 seconds. Returns how many were saved. */
     suspend fun saveReviewed(choices: List<IntakeChoice>, accounts: List<Account>, claims: List<IntakeClaim>): Int = mutex.withLock {
@@ -260,7 +290,7 @@ class IntakeStore @Inject constructor(
     }
 
     /** An "Other" category for spending and one for income, made once when the book has none, so a message with no known category can still be saved (marked Check). */
-    private suspend fun ensureCatchAllCategories() {
+    suspend fun ensureCatchAllCategories() {
         val cats = categoryRepo.observeAll().first()
         var order = (cats.maxOfOrNull { it.sortOrder } ?: -1) + 1
         for (income in listOf(false, true)) {

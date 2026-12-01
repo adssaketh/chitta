@@ -111,11 +111,11 @@ object IntakePlanner {
             if (dup != null) reasons.add(IntakeReason.PossibleDuplicate)
             if (!r.knownAccount) reasons.add(IntakeReason.UnknownAccount)
             if (r.closed) reasons.add(IntakeReason.ClosedAccount)
-            if (!r.tickByDefault) reasons.add(IntakeReason.NotTicked)
+            if (!r.tickByDefault && !r.amountUnconfirmed) reasons.add(IntakeReason.NotTicked)
             if (r.amountUnconfirmed) reasons.add(IntakeReason.Unconfirmed)
 
             val decision = AutoSave.decide(r, learned, byLabel?.id, account != null, newName != null, fallback != null)
-            val auto = decision.isSave && dup == null && !r.amountUnconfirmed && !r.isUpi
+            val auto = decision.isSave && dup == null && !r.amountUnconfirmed
             // Review rows keep a blank category so the person picks one; automatic rows take the catch-all when nothing else is known.
             val categoryId = known ?: if (auto) fallback else null
             IntakeCandidate(r, account?.id, categoryId, null, reasons, auto, decision.reason, newName, auto && decision.needsCheck)

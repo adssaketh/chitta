@@ -87,21 +87,29 @@ object UpiParser {
 
     private val looseRe = Rx.of("^[^\\dA-Za-z]?[A-Za-z]?\\s*(\\d{1,3}(?:,\\d{2,3})*(?:\\.\\d{1,2})?|\\d{1,7}(?:\\.\\d{1,2})?)\\z")
     private val afterLabelRe = Rx.of("^(message|phonepe transaction id|utr|bank reference|order id)", ignoreCase = true)
-    private val sevenRe = Regex("^\\d{4,}(?:\\.\\d{1,2})?\\z")
 
-    /** The ₹ sign read as another character ("T950", "?950"): lines that are only a short number. A bare run of 4+ digits starting with 7 has its 7 dropped. */
-    private fun amountFromLooseLines(lines: List<String>): Long? {
+    /**
+     * The ₹ sign read as a digit. OCR often turns the glyph into a "7" glued to the number ("₹99" -> "799", "₹6,115" -> "76,115"). When a page has no
+     * sign at all, a leading 7 followed straight by another digit is that glyph. A 7 followed by a comma or a point is a real digit ("7,286", "7.50").
+     */
+    private fun withoutSevenGlyph(raw: String): String =
+        if (raw.length > 1 && raw[0] == '7' && raw[1].isDigit()) raw.substring(1) else raw
+
+    /** An amount read from lines of a page with no readable rupee sign, and whether two lines agree on it (the top amount and the "Debited from" amount). */
+    data class LooseAmount(val paise: Long, val confirmed: Boolean)
+
+    /** The ₹ sign read as another character ("T950", "?950") or as a 7: lines that are only a short number. */
+    private fun amountFromLooseLines(lines: List<String>): LooseAmount? {
         val counts = LinkedHashMap<Long, Int>()
         for (i in lines.indices) {
             if (i > 0 && afterLabelRe.containsMatchIn(lines[i - 1])) continue
-            var raw = looseRe.find(lines[i])?.groupValues?.get(1)
-            if (raw != null && raw.startsWith("7") && sevenRe.matches(raw)) raw = raw.substring(1)
-            plausible(raw)?.let { counts[it] = (counts[it] ?: 0) + 1 }
+            val raw = looseRe.find(lines[i])?.groupValues?.get(1) ?: continue
+            plausible(withoutSevenGlyph(raw))?.let { counts[it] = (counts[it] ?: 0) + 1 }
         }
         if (counts.isEmpty()) return null
         var best = counts.keys.first()
         for ((v, c) in counts) if (c > counts.getValue(best)) best = v
-        return best
+        return LooseAmount(best, counts.getValue(best) >= 2 && counts.size == 1)
     }
 
     // ---------------------------------------------------------------- PhonePe screenshot
@@ -125,8 +133,12 @@ object UpiParser {
 
         val lines = linesOf(t)
         var amount = amountWithRupeeSign(t)
-        val unconfirmed = amount == null || amountsDisagree(t)
-        if (amount == null) amount = amountFromLooseLines(lines)
+        var unconfirmed = amount == null || amountsDisagree(t)
+        if (amount == null) {
+            val loose = amountFromLooseLines(lines)
+            amount = loose?.paise
+            unconfirmed = !(loose?.confirmed ?: false)
+        }
         if (amount == null || amount <= 0) return null
 
         val received = Rx.of("received from|credited to", ignoreCase = true).containsMatchIn(t) && !Rx.of("paid to|debited from", ignoreCase = true).containsMatchIn(t)
@@ -244,8 +256,12 @@ object UpiParser {
 
         val lines = linesOf(t)
         var amount = amountWithRupeeSign(t)
-        val unconfirmed = amount == null || amountsDisagree(t)
-        if (amount == null) amount = amountFromLooseLines(lines)
+        var unconfirmed = amount == null || amountsDisagree(t)
+        if (amount == null) {
+            val loose = amountFromLooseLines(lines)
+            amount = loose?.paise
+            unconfirmed = !(loose?.confirmed ?: false)
+        }
         if (amount == null || amount <= 0) return null
 
         val received = Rx.of("received from|money received", ignoreCase = true).containsMatchIn(t)
@@ -450,7 +466,7 @@ object UpiParser {
     private fun noteOf(e: UpiEntry): String {
         val parts = ArrayList<String>()
         parts.add(e.app)
-        if (e.amountUnconfirmed) parts.add("CHECK THE AMOUNT (no ₹ sign was read; a leading 7 is taken to be the ₹ sign)")
+        if (e.amountUnconfirmed) parts.add("CHECK THE AMOUNT (no ₹ sign was read)")
         if (e.message.isNotEmpty()) parts.add(e.message)
         if (e.utr.isNotEmpty()) parts.add("UTR ${e.utr}")
         if (e.txnId.isNotEmpty()) parts.add("Txn ${e.txnId}")
@@ -474,7 +490,8 @@ object UpiParser {
             title = merchant.ifEmpty { if (e.isExpense) "Payment" else "Money received" }, merchant = merchant,
             categoryLabel = SmsParser.suggestCategoryLabel(e.isExpense, merchant),
             accountName = k?.name ?: if (e.accountDigits.isEmpty()) null else "Account ••$last4",
-            walletName = if (k != null && k.wallet.isNotEmpty()) k.wallet else "Unassigned",
+            // a known account with no wallet of its own goes into the account of that name (Phase 13), so the payment is not left to "Pick an account"
+            walletName = if (k != null) k.wallet.ifEmpty { k.name } else "Unassigned",
             closed = k?.closed ?: false, tickByDefault = !e.amountUnconfirmed, knownAccount = k != null,
             extraNote = noteOf(e), amountUnconfirmed = e.amountUnconfirmed,
         )

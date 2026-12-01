@@ -96,8 +96,8 @@ class PlannerTest {
         assertFalse(hasCheckMark(e.note))
     }
 
-    @Test fun upiPagesStillWaitForYourLook() {
-        assertEquals(1, IntakePlanner.plan(listOf(row(upi = true)), ctx()).toReview.size)
+    @Test fun confidentUpiPagesAreSavedOnTheirOwn() {
+        assertEquals(1, IntakePlanner.plan(listOf(row(upi = true)), ctx()).toAutoSave.size)
     }
 
     @Test fun learnedCategoryBeatsKeywordAndMakesAMissingLabelConfident() {
@@ -135,9 +135,11 @@ class PlannerTest {
         assertEquals(2, Twins.merge(listOf(sms, upi, upi2), zone).size)
     }
 
-    @Test fun upiRowsAreNeverSavedWithoutALook() {
-        val p = IntakePlanner.plan(listOf(row(id = "u", upi = true)), ctx())
+    @Test fun upiRowsWithAnUnconfirmedAmountStillWaitForALook() {
+        val p = IntakePlanner.plan(listOf(row(id = "u", upi = true).copy(amountUnconfirmed = true, tickByDefault = false)), ctx())
         assertEquals(0, p.toAutoSave.size)
+        assertFalse(IntakeReason.NotTicked in p.candidates.single().reasons) // the reason is the amount, not "pension / provident fund"
+        assertTrue(IntakeReason.Unconfirmed in p.candidates.single().reasons)
     }
 
     @Test fun reviewOnlySavesTickedAndSaveableRows() {

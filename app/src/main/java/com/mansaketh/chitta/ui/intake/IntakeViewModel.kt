@@ -148,13 +148,18 @@ class IntakeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 if (entries.isEmpty()) { _stage.value = IntakeStage.Failed("No payments were found in that file. Nothing was changed."); return@launch }
+                store.ensureCatchAllCategories()
                 val intake = UpiParser.toIntake(entries, store.knownAccounts(), clock.zone())
                 // waiting bank messages are included so a payment's bank SMS and its UPI page are recognised as one
                 val waiting = store.pendingRows()
                 val plan = store.plan(intake.rows + waiting)
                 fun fromPayments(r: com.mansaketh.chitta.core.intake.IntakeRow) = r.isUpi || r.extraNote.contains("UPI pp-")
                 val upiOnly = plan.copy(candidates = plan.candidates.filter { fromPayments(it.row) }, claims = plan.claims.filter { fromPayments(it.row) })
-                review(ReviewSource.Payments, upiOnly, intake.skipped)
+                // Phase 13 (D315): confident payments are saved at once with Undo; only the unsure ones wait for a look.
+                val (saved, matched) = store.autoSavePayments(upiOnly)
+                val rest = upiOnly.copy(candidates = upiOnly.candidates.filter { !it.autoSave }, claims = emptyList())
+                if (rest.candidates.isEmpty()) _stage.value = IntakeStage.Saved(saved, matched)
+                else review(ReviewSource.Payments, rest, intake.skipped)
             } catch (e: Exception) { fail(e) }
         }
     }

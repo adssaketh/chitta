@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 13: Intake fixes (1 Dec 2026) - on branch `phase-13-intake-fixes`
+- PhonePe screenshots: the rupee sign read as a "7" no longer inflates the amount (₹99 was read as ₹799); two matching lines make the amount certain (D316).
+- Payments from screenshots, statement PDFs and CSVs save on their own when confident, with one Undo; only unsure rows wait in the bell (D315).
+- Known accounts with no wallet no longer land on "Pick an account"; the "pension / provident fund" reason no longer shows for an unsure amount (D317).
+- Ping messages already saved themselves when confident; the unsure kinds (closed account, card bill payment, pension row, no account) still wait.
+
 ## Phase 12: Windows Phone style motion (29 Nov 2026) - on branch `phase-12-motion`
 - Press: rows and buttons shrink to 96% and lean away from where you touch, then spring back (was a plain 0.98 shrink).
 - Opening a detail screen (Entry, budget, goal, loan, Settings, ...): it swings in on its left edge while the screen underneath steps back and dims; Back reverses it. Before, screens cut in instantly.
