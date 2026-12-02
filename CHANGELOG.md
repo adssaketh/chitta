@@ -2,7 +2,7 @@
 
 ## Phase 13a: Sharing control, domain (2 Dec 2026)
 - Partner and permissions as plain rules, no screens yet: one Partner per household, nine shareable groups, a View or Edit level per person, "Share everything" switch, "Mine only" still hides an entry from everyone (D315 to D319). 22 tests.
-- Firestore rules change drafted in `docs/firestore-rules-phase13-draft.rules`, not deployed (D320).
+- Firestore rules change drafted in `docs/firestore-rules-phase13-draft.rules`, deployed to cashew-saketh on 2 Dec 2026 (D320).
 - Nothing changes in the app yet: members still see shared entries only.
 
 ## Phase 12: Windows Phone style motion (29 Nov 2026) - on branch `phase-12-motion`
