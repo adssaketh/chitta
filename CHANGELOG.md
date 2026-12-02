@@ -1,5 +1,10 @@
 # Changelog
 
+## Phase 13a: Sharing control, domain (2 Dec 2026)
+- Partner and permissions as plain rules, no screens yet: one Partner per household, nine shareable groups, a View or Edit level per person, "Share everything" switch, "Mine only" still hides an entry from everyone (D315 to D319). 22 tests.
+- Firestore rules change drafted in `docs/firestore-rules-phase13-draft.rules`, not deployed (D320).
+- Nothing changes in the app yet: members still see shared entries only.
+
 ## Phase 12: Windows Phone style motion (29 Nov 2026) - on branch `phase-12-motion`
 - Press: rows and buttons shrink to 96% and lean away from where you touch, then spring back (was a plain 0.98 shrink).
 - Opening a detail screen (Entry, budget, goal, loan, Settings, ...): it swings in on its left edge while the screen underneath steps back and dims; Back reverses it. Before, screens cut in instantly.
