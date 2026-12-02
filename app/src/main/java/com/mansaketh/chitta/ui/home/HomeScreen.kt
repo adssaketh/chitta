@@ -164,6 +164,8 @@ fun HomeScreen(
                     if (cashLeads) {
                         // The budget block stays under the cash check, named, so one budget never passes for all your money (D187).
                         Section(hero.budget.name + " budget")
+                        // Air between the line under the name and the ring, which touched it (UI polish 4, D319).
+                        Spacer(Modifier.height(Dimens.Gap4))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.FigureGap)) {
                             BudgetRing(hero.ring, diameter = Dimens.RingHome, animate = true)
                             RingSwatchLegend(Modifier.weight(1f))

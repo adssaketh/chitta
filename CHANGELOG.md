@@ -4,6 +4,7 @@
 - Home (D315): swipe the "<month> in review" row sideways to hide it for that month; Undo bar follows.
 - Customise (D316): "Last month in review" switch under Home sections turns the row off for good.
 - Home (D317): a 16 dp gap under the row's line, so it no longer touches "Cash check".
+- Home (D319): a 16 dp gap between the line under "<budget> budget" and the ring, when the cash check leads.
 - Fix (D318): Home (Coming up, Recent entries) and Plan rows showed "Unknown account" instead of the account name; they now show it.
 
 ## Phase 12: Windows Phone style motion (29 Nov 2026) - on branch `phase-12-motion`
