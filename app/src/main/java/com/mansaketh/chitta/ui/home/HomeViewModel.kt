@@ -115,6 +115,7 @@ class HomeViewModel @Inject constructor(
     intake: com.mansaketh.chitta.intake.IntakeStore,
     /** Other members' balances, for the household line on the Cash check sheet (D309). */
     val household: com.mansaketh.chitta.cloud.HouseholdBalances,
+    private val undo: com.mansaketh.chitta.ui.UndoCenter,
 ) : ViewModel() {
     /** Bank messages waiting for a look (the bell on Home). */
     val waiting: kotlinx.coroutines.flow.StateFlow<Int> = intake.pendingCount
@@ -130,6 +131,14 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUi())
 
     fun pickBudget(id: String?) = prefs.setHeroBudgetId(id)
+
+    /** Swipe the "<month> in review" row away: hidden for that month, with the 10-second Undo bar (D315). */
+    fun dismissReview(month: YearMonth) {
+        val before = prefs.dismissedReviewMonth.value
+        prefs.setDismissedReviewMonth(month.toString())
+        val name = month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+        undo.post("$name in review hidden") { prefs.setDismissedReviewMonth(before) }
+    }
 
     private fun compute(r: Raw, p: P): HomeUi {
         val now = clock.nowMs()

@@ -43,6 +43,16 @@ class UiPrefs @Inject constructor(@ApplicationContext context: Context) {
     val preferCash: StateFlow<Boolean> = _preferCash
     fun setPreferCash(v: Boolean) { _preferCash.value = v; p.edit().putBoolean("preferCash", v).apply() }
 
+    /** Show the "<month> in review" row on Home (first days of a month). Customise switch; on by default (D316). */
+    private val _showReview = MutableStateFlow(p.getBoolean("showMonthReview", true))
+    val showMonthReview: StateFlow<Boolean> = _showReview
+    fun setShowMonthReview(v: Boolean) { _showReview.value = v; p.edit().putBoolean("showMonthReview", v).apply() }
+
+    /** The month whose review row was swiped away on Home, as "2026-11". The next month's row shows again (D315). */
+    private val _dismissedReview = MutableStateFlow(p.getString("dismissedReviewMonth", null))
+    val dismissedReviewMonth: StateFlow<String?> = _dismissedReview
+    fun setDismissedReviewMonth(v: String?) { _dismissedReview.value = v; p.edit().apply { if (v == null) remove("dismissedReviewMonth") else putString("dismissedReviewMonth", v) }.apply() }
+
     /** The budget picked in Home's top bar. Null means the first one that qualifies. */
     private val _heroBudget = MutableStateFlow(p.getString("heroBudget", null))
     val heroBudgetId: StateFlow<String?> = _heroBudget

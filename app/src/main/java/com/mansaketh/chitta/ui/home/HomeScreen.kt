@@ -30,6 +30,7 @@ import com.mansaketh.chitta.core.design.components.*
 import com.mansaketh.chitta.core.design.icons.ChittaIcons
 import com.mansaketh.chitta.core.design.theme.ChittaTheme
 import com.mansaketh.chitta.core.design.tokens.Dimens
+import com.mansaketh.chitta.core.domain.HomeReviewRow
 import com.mansaketh.chitta.core.domain.HomeSection
 import com.mansaketh.chitta.core.domain.Periods
 import com.mansaketh.chitta.core.money.Hero
@@ -53,6 +54,14 @@ import com.mansaketh.chitta.ui.ledger.LedgerUi
 import com.mansaketh.chitta.ui.ledger.toRow
 import com.mansaketh.chitta.ui.plan.dateText
 import com.mansaketh.chitta.ui.weekdayShort
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.mansaketh.chitta.ui.ownsSideways
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -94,15 +103,14 @@ fun HomeScreen(
         })
         if (ui.loading) { LoadingPlaceholder(Modifier.padding(Dimens.Margin)); return@Column }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.FabInset)) {
-            ui.reviewMonth?.let { month ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = Dimens.RowMin).pressClickable(role = Role.Button, onClickLabel = "Open the month in review", onClick = onOpenReview),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " in review", style = ChittaTheme.type.body, color = c.ink, modifier = Modifier.weight(1f))
-                    Icon(ChittaIcons.CaretRight, contentDescription = null, tint = c.inkMuted, modifier = Modifier.size(Dimens.IconSmall))
-                }
+            val showReview by vm.prefs.showMonthReview.collectAsState()
+            val dismissedReview by vm.prefs.dismissedReviewMonth.collectAsState()
+            val reviewMonth = ui.reviewMonth
+            if (reviewMonth != null && HomeReviewRow.shown(reviewMonth, showReview, dismissedReview)) {
+                ReviewRow(reviewMonth, onOpen = onOpenReview, onHide = { vm.dismissReview(reviewMonth) })
                 HairlineRule()
+                // Air under the line, so it no longer sits against "Cash check" (UI polish 4, D317).
+                Spacer(Modifier.height(Dimens.Gap4))
             }
             val hero = ui.hero
             val choice = ui.choice
@@ -206,7 +214,7 @@ fun HomeScreen(
             if (ui.coming.isNotEmpty()) {
                 // Page 13: the heading carries what is due in total (open bills due this period); no "See all", no stamp on the first row.
                 Section("Coming up", note = if (ui.comingTotal.value > 0) "${amt(ui.comingTotal)} due" else null) {
-                    val lui = LedgerUi(categories = ui.categories, accounts = ui.accounts)
+                    val lui = LedgerUi(categories = ui.categories, accounts = ui.accounts, allAccounts = ui.accounts)
                     ui.coming.forEach { t ->
                         val row = t.toRow(lui, c.inkMuted) { id -> c.categoryTint(id) }
                         val date = java.time.Instant.ofEpochMilli(t.dateMs).atZone(ui.zone).toLocalDate()
@@ -257,7 +265,7 @@ fun HomeScreen(
                             if (data.otherCurrency > 0) Muted("${data.otherCurrency} in another currency, not added in.")
                         }
                         is SectionData.RecentData -> {
-                            val lui = LedgerUi(categories = ui.categories, accounts = ui.accounts)
+                            val lui = LedgerUi(categories = ui.categories, accounts = ui.accounts, allAccounts = ui.accounts)
                             if (data.days.isEmpty()) Muted("No entries yet.") else data.days.forEach { day ->
                                 LedgerDay(
                                     dayNumber = day.date.dayOfMonth, weekday = day.date.weekdayShort(),
@@ -490,5 +498,38 @@ private fun SignedAmount(amount: Paise, sign: String) {
         )
         Spacer(Modifier.width(Dimens.Gap1))
         AmountText(amount, style = ChittaTheme.type.amountRow, roundToRupee = true)
+    }
+}
+
+/**
+ * "<month> in review" on Home. Tap opens the review; swipe it sideways (more than about 96 dp) to hide it for that month, with an Undo bar
+ * (same drag as the Undo bar, D306). It follows the finger and slides back if let go early. TalkBack gets a "Hide for this month" action.
+ * [ownsSideways] keeps the tab swipe from taking the touch.
+ */
+@Composable
+private fun ReviewRow(month: YearMonth, onOpen: () -> Unit, onHide: () -> Unit) {
+    val c = ChittaTheme.colors
+    var dragX by remember(month) { mutableStateOf(0f) }
+    val hideAt = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .ownsSideways()
+            .graphicsLayer { translationX = dragX; alpha = 1f - (kotlin.math.abs(dragX) / (hideAt * 3f)).coerceIn(0f, 0.6f) }
+            .pointerInput(month) {
+                detectHorizontalDragGestures(
+                    onDragEnd = { if (kotlin.math.abs(dragX) > hideAt) onHide() else dragX = 0f },
+                    onDragCancel = { dragX = 0f },
+                ) { change, amount -> change.consume(); dragX += amount }
+            }
+            .semantics { customActions = listOf(CustomAccessibilityAction("Hide for this month") { onHide(); true }) },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Dimens.RowMin).pressClickable(role = Role.Button, onClickLabel = "Open the month in review", onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " in review", style = ChittaTheme.type.body, color = c.ink, modifier = Modifier.weight(1f))
+            Icon(ChittaIcons.CaretRight, contentDescription = null, tint = c.inkMuted, modifier = Modifier.size(Dimens.IconSmall))
+        }
     }
 }

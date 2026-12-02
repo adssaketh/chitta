@@ -310,7 +310,7 @@ private fun BillsTab(vm: PlanViewModel, ui: PlanUi, onSheet: (String) -> Unit, o
     var dismissedOpen by rememberSaveable { mutableStateOf(false) }
     var picked by remember { mutableStateOf<SubscriptionSuggestion?>(null) }
 
-    val ledgerUi = remember(ui.categories, ui.accounts) { LedgerUi(categories = ui.categories, accounts = ui.accounts) }
+    val ledgerUi = remember(ui.categories, ui.accounts) { LedgerUi(categories = ui.categories, accounts = ui.accounts, allAccounts = ui.accounts) }
     val tint = ChittaTheme.colors
 
     // A bill is an entry that is still to come, so it reads like one (PDF page 28): glyph, name, when it is due, the amount.

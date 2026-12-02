@@ -1,5 +1,11 @@
 # Changelog
 
+## UI polish 4: month review row (2 Dec 2026) - on branch `phase-ui-polish-4`
+- Home (D315): swipe the "<month> in review" row sideways to hide it for that month; Undo bar follows.
+- Customise (D316): "Last month in review" switch under Home sections turns the row off for good.
+- Home (D317): a 16 dp gap under the row's line, so it no longer touches "Cash check".
+- Fix (D318): Home (Coming up, Recent entries) and Plan rows showed "Unknown account" instead of the account name; they now show it.
+
 ## Phase 12: Windows Phone style motion (29 Nov 2026) - on branch `phase-12-motion`
 - Press: rows and buttons shrink to 96% and lean away from where you touch, then spring back (was a plain 0.98 shrink).
 - Opening a detail screen (Entry, budget, goal, loan, Settings, ...): it swings in on its left edge while the screen underneath steps back and dims; Back reverses it. Before, screens cut in instantly.

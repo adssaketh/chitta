@@ -50,6 +50,7 @@ fun CustomiseScreen(vm: HomeViewModel, onBack: () -> Unit) {
     val more by prefs.moreOrder.collectAsState()
     val cash by prefs.cashAccounts.collectAsState()
     val preferCash by prefs.preferCash.collectAsState()
+    val showReview by prefs.showMonthReview.collectAsState()
     val firstDay by prefs.firstDay.collectAsState()
     var sheet by remember { mutableStateOf<String?>(null) }
     val c = ChittaTheme.colors
@@ -60,6 +61,7 @@ fun CustomiseScreen(vm: HomeViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.EndInset)) {
             Section("Home sections", first = true)
             HomeSectionRows(layout, prefs, onAccounts = { sheet = "acc:$it" }, onRange = { sheet = "range:$it" })
+            SwitchRow("Last month in review", showReview, { prefs.setShowMonthReview(it) }, sub = "A line at the top of Home on the 1st to 3rd")
 
             Section("Bottom tabs")
             // PDF p.37 shows "Opens first" alone; the tab slots stay, under it.
