@@ -21,10 +21,10 @@ import kotlinx.coroutines.launch
  */
 object BudgetAlertWatcher {
     @OptIn(FlowPreview::class)
-    fun start(context: Context, scope: CoroutineScope, ledger: LedgerRepository, plan: PlanRepository, categories: CategoryRepository, prefs: AppPrefs, clock: Clock) {
+    fun start(context: Context, scope: CoroutineScope, ledger: LedgerRepository, plan: PlanRepository, categories: CategoryRepository, prefs: AppPrefs, clock: Clock, shared: com.mansaketh.chitta.cloud.SharedBudgetEntries) {
         val app = context.applicationContext
         scope.launch {
-            combine(ledger.observeAll(), plan.observeBudgets(), categories.observeAll()) { entries, budgets, cats -> Triple(entries, budgets, cats) }
+            combine(ledger.observeAll(), plan.observeBudgets(), categories.observeAll(), shared.observe()) { entries, budgets, cats, hh -> Triple(if (hh.isEmpty()) entries else entries + hh, budgets, cats) }
                 .debounce(1_500)
                 .collect { (entries, budgets, cats) ->
                     runCatching {

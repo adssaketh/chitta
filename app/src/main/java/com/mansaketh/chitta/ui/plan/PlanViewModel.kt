@@ -25,6 +25,8 @@ data class PlanUi(
     val objectives: List<Objective> = emptyList(),
     val terms: List<LoanTerms> = emptyList(),
     val sinking: List<SinkingFund> = emptyList(),
+    /** The book plus other members' shared entries once the owner shares budgets (13b, D322). What budget figures read; everything else reads [entries]. */
+    val budgetEntries: List<Transaction> = emptyList(),
     val categories: List<Category> = emptyList(),
     val accounts: List<Account> = emptyList(),
     val nowMs: Long = 0,
@@ -44,6 +46,7 @@ class PlanViewModel @Inject constructor(
     /** Loans and deposits shared inside the household (step 5a); the screens read and set it through here. */
     val shared: com.mansaketh.chitta.cloud.HouseholdSharedItems,
     private val ledger: LedgerRepository,
+    sharedEntries: com.mansaketh.chitta.cloud.SharedBudgetEntries,
     accountRepo: AccountRepository,
     categoryRepo: CategoryRepository,
     private val prefs: AppPrefs,
@@ -55,7 +58,9 @@ class PlanViewModel @Inject constructor(
     private val core = combine(ledger.observeAll(), plan.observeBudgets(), plan.observeLimits(), plan.observeObjectives(), plan.observeLoanTerms()) { e, b, l, o, t ->
         PlanUi(entries = e, budgets = b, limits = l, objectives = o, terms = t, nowMs = clock.nowMs(), zone = clock.zone(), loading = false)
     }
-    val ui: StateFlow<PlanUi> = combine(core, categoryRepo.observeAll(), accountRepo.observeAll(), plan.observeSinkingFunds()) { p, c, a, s -> p.copy(categories = c, accounts = a, sinking = s) }
+    val ui: StateFlow<PlanUi> = combine(core, categoryRepo.observeAll(), accountRepo.observeAll(), plan.observeSinkingFunds(), sharedEntries.observe()) { p, c, a, s, hh ->
+        p.copy(categories = c, accounts = a, sinking = s, budgetEntries = if (hh.isEmpty()) p.entries else p.entries + hh)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanUi())
 
     // ---- subscription suggestions (Phase 8g)

@@ -140,7 +140,7 @@ private fun BudgetsTab(ui: PlanUi, onOpen: (String) -> Unit, onSheet: (String) -
             EmptyState(FeatureIcons.tab(TabKey.Budgets), null, "A budget says how much you mean to spend on something, and shows if you are on pace.", "Add a budget", { onSheet("new-budget") })
         }
         items(budgets, key = { it.id }) { b ->
-            val s = remember(b, ui.entries, ui.categories, ui.nowMs) { Budgets.summarize(b, Budgets.periodAt(b, ui.nowMs, ui.zone), ui.entries, ui.categories, ui.nowMs, ui.zone) }
+            val s = remember(b, ui.budgetEntries, ui.categories, ui.nowMs) { Budgets.summarize(b, Budgets.periodAt(b, ui.nowMs, ui.zone), ui.budgetEntries, ui.categories, ui.nowMs, ui.zone) }
             val every = when (b.repeat) { Repeat.DAILY -> " · daily"; Repeat.WEEKLY -> " · weekly"; Repeat.YEARLY -> " · yearly"; else -> "" }
             val over = s.spent.value > s.limit.value
             PlanRow(

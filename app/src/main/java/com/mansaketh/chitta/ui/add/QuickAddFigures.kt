@@ -22,9 +22,9 @@ object QuickAddFigures {
     fun safeAfter(
         entries: List<Transaction>, added: List<Transaction>, budgets: List<Budget>, objectives: List<Objective>, categories: List<Category>,
         accounts: List<Account>, sinkingFunds: List<SinkingFund>, cashAccounts: Set<String>, preferCash: Boolean, heroBudgetId: String?,
-        nowMs: Long, zone: ZoneId,
+        nowMs: Long, zone: ZoneId, householdEntries: List<Transaction> = emptyList(),
     ): Paise? {
-        val choice = HomeFigures.top(entries + added, budgets, objectives, categories, accounts, sinkingFunds, cashAccounts, preferCash, heroBudgetId, nowMs, zone).choice
+        val choice = HomeFigures.top(entries + added, budgets, objectives, categories, accounts, sinkingFunds, cashAccounts, preferCash, heroBudgetId, nowMs, zone, householdEntries).choice
             ?: return null
         return if (choice.hero == Hero.SafeToSpend) choice.value else null
     }

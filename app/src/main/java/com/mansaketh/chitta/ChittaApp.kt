@@ -26,6 +26,9 @@ class ChittaApp : Application() {
     @Inject lateinit var householdSync: com.mansaketh.chitta.cloud.HouseholdSync
     @Inject lateinit var householdSharedItems: com.mansaketh.chitta.cloud.HouseholdSharedItems
     @Inject lateinit var householdBalances: com.mansaketh.chitta.cloud.HouseholdBalances
+    @Inject lateinit var householdGrants: com.mansaketh.chitta.cloud.HouseholdGrants
+    @Inject lateinit var householdSharedBudgets: com.mansaketh.chitta.cloud.HouseholdSharedBudgets
+    @Inject lateinit var sharedBudgetEntries: com.mansaketh.chitta.cloud.SharedBudgetEntries
     @Inject lateinit var personalSync: com.mansaketh.chitta.cloud.PersonalSync
     @Inject lateinit var plan: com.mansaketh.chitta.core.database.PlanRepository
     @Inject lateinit var categories: com.mansaketh.chitta.core.database.CategoryRepository
@@ -46,7 +49,7 @@ class ChittaApp : Application() {
         com.mansaketh.chitta.diagnostics.Diagnostics.install(this)
         ReminderNotifications.createChannels(this)
         ReminderScheduler.scheduleNext(this, prefs.reminders, clock.nowMs(), clock.zone())
-        com.mansaketh.chitta.reminders.BudgetAlertWatcher.start(this, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default), ledger, plan, categories, prefs, clock)
+        com.mansaketh.chitta.reminders.BudgetAlertWatcher.start(this, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default), ledger, plan, categories, prefs, clock, sharedBudgetEntries)
         com.mansaketh.chitta.data.FundPriceScheduler.sync(this, uiPrefs.fundPricesAuto.value)
         com.mansaketh.chitta.widgets.Shortcuts.publish(this)
         // Daily Drive backup (Phase 9a): queued only while signed in with the switch on. Also tried when the app opens, if none was made today.
@@ -58,6 +61,9 @@ class ChittaApp : Application() {
         householdSync.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
         householdSharedItems.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
         householdBalances.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
+        // Sharing choices and shared budgets (Phase 13b): read the grants, then send or read the budgets. Nothing happens until the owner turns a Budgets toggle on.
+        householdGrants.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
+        householdSharedBudgets.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
         // Sync between this person's phones (Phase 9c part 2): after edits, when the app comes to the front, and hourly while it is closed.
         // Does nothing until Google is signed in.
         com.mansaketh.chitta.cloud.PersonalSyncScheduler.schedule(this)

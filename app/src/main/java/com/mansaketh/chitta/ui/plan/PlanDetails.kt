@@ -71,14 +71,14 @@ fun BudgetDetailScreen(vm: PlanViewModel, id: String, onBack: () -> Unit, onEdit
     val c = ChittaTheme.colors
     Column(Modifier.fillMaxSize()) {
         val nameForBar = ui.budgets.firstOrNull { it.id == id }
-        val dayLine = nameForBar?.let { nb -> val pd = Budgets.periodAt(nb, ui.nowMs, ui.zone); val sm = Budgets.summarize(nb, pd, ui.entries, ui.categories, ui.nowMs, ui.zone); if (sm.started && !sm.ended) "Day ${sm.dayOfPeriod} of ${sm.daysInPeriod}" else periodText(pd, ui.zone) }
+        val dayLine = nameForBar?.let { nb -> val pd = Budgets.periodAt(nb, ui.nowMs, ui.zone); val sm = Budgets.summarize(nb, pd, ui.budgetEntries, ui.categories, ui.nowMs, ui.zone); if (sm.started && !sm.ended) "Day ${sm.dayOfPeriod} of ${sm.daysInPeriod}" else periodText(pd, ui.zone) }
         if (sub == null) TopBarDetail(nameForBar?.name ?: "Budget", subtitle = dayLine, onBack = onBack, actions = { IconAction(com.mansaketh.chitta.core.design.icons.ChittaIcons.Pencil, "Edit budget", onEdit) })
         else TopBarDetail(if (sub == "limits") "Limits by category" else "History", subtitle = nameForBar?.name, onBack = { sub = null })
         if (b == null) { if (!ui.loading) Gone("budget"); return@Column }
         val period = remember(b, ui.nowMs) { Budgets.periodAt(b, ui.nowMs, ui.zone) }
-        val s = remember(b, ui.entries, ui.categories, ui.nowMs) { Budgets.summarize(b, period, ui.entries, ui.categories, ui.nowMs, ui.zone) }
-        val lines = remember(b, ui.entries, ui.categories, ui.limits, ui.nowMs) { Budgets.breakdown(b, period, ui.entries, ui.categories, ui.limits) }
-        val history = remember(b, ui.entries, ui.categories, ui.nowMs) { Budgets.history(b, ui.entries, ui.categories, ui.nowMs, ui.zone) }
+        val s = remember(b, ui.budgetEntries, ui.categories, ui.nowMs) { Budgets.summarize(b, period, ui.budgetEntries, ui.categories, ui.nowMs, ui.zone) }
+        val lines = remember(b, ui.budgetEntries, ui.categories, ui.limits, ui.nowMs) { Budgets.breakdown(b, period, ui.budgetEntries, ui.categories, ui.limits) }
+        val history = remember(b, ui.budgetEntries, ui.categories, ui.nowMs) { Budgets.history(b, ui.budgetEntries, ui.categories, ui.nowMs, ui.zone) }
         val verb = if (b.income) "saved" else "spent"
         if (sub == "limits") {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Margin).padding(bottom = Dimens.FabInset)) {

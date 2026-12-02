@@ -76,8 +76,10 @@ object Budgets {
         if (!Balances.countsTowardBalance(t)) return 0
         val f = budget.filters
         if (budget.id in t.excludeFromBudgetIds) return 0
+        // Phase 13b (D322): another member's entry sits in their placeholder account, which is not one of this budget's accounts.
+        // Their spending is matched by category only, so the account filter (this person's own accounts) never hides it.
         val accounts = budget.accountIds
-        if (accounts != null && t.accountId !in accounts) return 0
+        if (accounts != null && t.accountId !in accounts && !HouseholdSharing.isPlaceholderAccountId(t.accountId)) return 0
         if (!matches(budget.categoryIds, t, categories)) return 0
         val excluded = budget.excludedCategoryIds
         if (excluded != null && matches(excluded, t, categories)) return 0

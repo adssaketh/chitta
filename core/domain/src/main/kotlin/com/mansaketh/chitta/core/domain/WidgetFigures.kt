@@ -26,8 +26,9 @@ data class WidgetFigures(
         fun compute(
             entries: List<Transaction>, budgets: List<Budget>, objectives: List<Objective>, categories: List<Category>, accounts: List<Account>,
             sinkingFunds: List<SinkingFund>, cashAccounts: Set<String>, preferCash: Boolean, heroBudgetId: String?, nowMs: Long, zone: ZoneId,
+            householdEntries: List<Transaction> = emptyList(),
         ): WidgetFigures {
-            val top = HomeFigures.top(entries, budgets, objectives, categories, accounts, sinkingFunds, cashAccounts, preferCash, heroBudgetId, nowMs, zone)
+            val top = HomeFigures.top(entries, budgets, objectives, categories, accounts, sinkingFunds, cashAccounts, preferCash, heroBudgetId, nowMs, zone, householdEntries)
             val choice = top.choice
             val lead = choice?.let { c ->
                 val spendHero = c.hero == Hero.SafeToSpend && top.hero != null

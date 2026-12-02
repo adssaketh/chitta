@@ -56,6 +56,7 @@ class QuickAddViewModel @Inject constructor(
     private val fetcher: RateFetcher,
     private val actions: EntryActions,
     householdView: com.mansaketh.chitta.cloud.HouseholdView,
+    sharedEntries: com.mansaketh.chitta.cloud.SharedBudgetEntries,
     private val ids: IdSource,
     private val clock: Clock,
 ) : ViewModel() {
@@ -120,11 +121,11 @@ class QuickAddViewModel @Inject constructor(
      * "Safe to spend after this" (PDF p.15): the figure Home leads with, as it would be once this expense is saved. Null for income and transfers,
      * for an amount that cannot be saved yet, and when Home is not leading with Safe to spend (see [QuickAddFigures]).
      */
-    val safeAfter: StateFlow<Paise?> = combine(ui, base, planInputs, homeChoices) { u, b, p, h ->
+    val safeAfter: StateFlow<Paise?> = combine(ui, base, planInputs, homeChoices, sharedEntries.observe()) { u, b, p, h, hh ->
         if (u.draft.type != EntryType.Expense || !u.ready) return@combine null
         val d = u.draft.copy(rate = u.rateText.takeIf { u.draft.originalCurrency != null })
         val built = QuickAdd.build(d, u.accounts, ids::newId) as? QuickAddResult.Ready ?: return@combine null
-        QuickAddFigures.safeAfter(b.entries, built.entries, p.budgets, p.objectives, b.categories, b.accounts, p.sinking, h.cash, h.preferCash, h.heroId, clock.nowMs(), clock.zone())
+        QuickAddFigures.safeAfter(b.entries, built.entries, p.budgets, p.objectives, b.categories, b.accounts, p.sinking, h.cash, h.preferCash, h.heroId, clock.nowMs(), clock.zone(), hh)
     }.flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

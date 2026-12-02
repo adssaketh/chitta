@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 13b: Budgets shared both ways (2 Dec 2026) - on branch `phase-13b-shared-budgets`
+- Money rule (D322): when at least one member has the Budgets toggle, the owner's budgets also count other members' shared entries in Spent, matched by category. Safe to spend, Budget left, Range, the Home budget rows, Plan budget pages, budget alerts, Quick Add's "Safe to spend after" and the widget all use the same figure. Bills still to come, funds, goals and the Cash check stay the owner's own.
+- Budgets travel to members with the Budgets toggle as shared copies, with an Edit level for amount, categories and category limits (D323 to D327). Rules for the new `budgets` collection added, NOT deployed.
+- 24 new tests, including the section 12 worked example ₹60,000 − ₹26,520 − ₹5,978 = ₹27,502 with ₹6,520 spent by the Partner.
+- No screens and no visible change yet: the toggles are on no page until 13d (D328).
+
 ## Phase 13a: Sharing control, domain (2 Dec 2026)
 - Partner and permissions as plain rules, no screens yet: one Partner per household, nine shareable groups, a View or Edit level per person, "Share everything" switch, "Mine only" still hides an entry from everyone (D315 to D319). 22 tests.
 - Firestore rules change drafted in `docs/firestore-rules-phase13-draft.rules`, deployed to cashew-saketh on 2 Dec 2026 (D320).

@@ -1,4 +1,4 @@
-// PHASE 13a DRAFT. NOT DEPLOYED, NOT TESTED IN THE EMULATOR.
+// 13a part deployed 2 Dec 2026. 13b part (budgets collection) NOT DEPLOYED. Neither tested in the emulator.
 // Base: budget/firestore.rules of adssaketh/Paddhu-Pusthakam (2 Dec 2026). Every change is marked "13a".
 // Check the live console rules match that file before deploying (D249 left this open).
 rules_version = '2';
@@ -90,6 +90,39 @@ service cloud.firestore {
         allow read: if isMember(h) && (isOwner(h) || g == request.auth.uid);
         allow create, update: if isOwner(h) && g != request.auth.uid && exists(memPath(h, g)) && grantOk(request.resource.data);
         allow delete: if isOwner(h);
+      }
+
+      // 13b: the household owner's budgets, one document per budget: {ownerUid}-{budgetId}.
+      // Fields: ownerUid, budgetId, _u (number), editorUid (set only when somebody else edited), payload (map).
+      // Read: the owner of the document, or a member whose grant (given by that owner) has the Budgets toggle.
+      // Write: the owner of the document; a member with the Edit level and the Budgets toggle may change only payload, _u and editorUid.
+      // Apps must read with where('ownerUid', '==', <owner>): the grant's ownerUid is the value to use.
+      match /budgets/{b} {
+        function budgetShapeOk(d) {
+          return d.ownerUid is string
+            && d.budgetId is string && d.budgetId.size() > 0
+            && d._u is number
+            && d.payload is map
+            && b == d.ownerUid + '-' + d.budgetId;
+        }
+        function budgetsVisible(h, dataOwner) {
+          return hasGrant(h) && 'budgets' in grant(h).groups && grant(h).ownerUid == dataOwner;
+        }
+        allow read: if isMember(h)
+          && (resource.data.ownerUid == request.auth.uid || budgetsVisible(h, resource.data.ownerUid));
+        allow create: if isMember(h)
+          && request.resource.data.ownerUid == request.auth.uid
+          && budgetShapeOk(request.resource.data);
+        allow update: if isMember(h)
+          && budgetShapeOk(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.budgetId == resource.data.budgetId
+          && (resource.data.ownerUid == request.auth.uid
+              || (mayEdit(h, 'budgets', resource.data.ownerUid)
+                  && request.resource.data.editorUid == request.auth.uid
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payload', '_u', 'editorUid'])));
+        // The owner of the budget deletes it; the household owner may also clear away a removed person's.
+        allow delete: if isMember(h) && (resource.data.ownerUid == request.auth.uid || isOwner(h));
       }
 
       // Balances live in their own docs so the owner can hide them from others

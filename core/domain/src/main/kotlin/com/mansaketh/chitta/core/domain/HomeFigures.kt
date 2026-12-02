@@ -75,9 +75,10 @@ object HomeFigures {
     fun top(
         entries: List<Transaction>, budgets: List<Budget>, objectives: List<Objective>, categories: List<Category>, accounts: List<Account>,
         sinkingFunds: List<SinkingFund>, cashAccounts: Set<String>, preferCash: Boolean, heroBudgetId: String?, nowMs: Long, zone: ZoneId,
+        householdEntries: List<Transaction> = emptyList(),
     ): TopFigures {
         val budget = currentBudget(budgets, nowMs, zone, heroBudgetId)
-        val hero = budget?.let { hero(it, entries, categories, nowMs, zone, sinkingFunds) }
+        val hero = budget?.let { hero(it, entries, categories, nowMs, zone, sinkingFunds, householdEntries) }
         val period = hero?.summary?.period ?: monthPeriod(nowMs, zone)
         val goalSavings = goalSavings(objectives, entries, nowMs, zone)
         val sinkingReserve = SinkingFunds.effect(sinkingFunds, period, entries, categories, zone).reserved
@@ -91,9 +92,14 @@ object HomeFigures {
         budgets.filter { !it.archived && !it.income && nowMs in Budgets.periodAt(it, nowMs, zone) }
             .sortedWith(compareByDescending<Budget> { it.pinned }.thenBy { it.sortOrder }.thenBy { it.name })
 
-    fun hero(budget: Budget, entries: List<Transaction>, categories: List<Category>, nowMs: Long, zone: ZoneId, funds: List<SinkingFund> = emptyList()): HeroData {
+    /**
+     * [householdEntries] are other members' shared entries that count in this budget's spent figure (Phase 13b, D322): only "Spent" and the
+     * figures built on it. Bills still to come, the sinking funds and the cash check keep reading [entries], this person's own book, because
+     * other members' bills, funds and balances are not theirs to take off.
+     */
+    fun hero(budget: Budget, entries: List<Transaction>, categories: List<Category>, nowMs: Long, zone: ZoneId, funds: List<SinkingFund> = emptyList(), householdEntries: List<Transaction> = emptyList()): HeroData {
         val period = Budgets.periodAt(budget, nowMs, zone)
-        val summary = Budgets.summarize(budget, period, entries, categories, nowMs, zone)
+        val summary = Budgets.summarize(budget, period, if (householdEntries.isEmpty()) entries else entries + householdEntries, categories, nowMs, zone)
         val bills = Budgets.billsDue(budget, period, entries, categories)
         val limit = summary.limit
         val sinking = SinkingFunds.effect(funds, period, entries, categories, zone) { Budgets.contribution(it, budget, categories) != 0L }

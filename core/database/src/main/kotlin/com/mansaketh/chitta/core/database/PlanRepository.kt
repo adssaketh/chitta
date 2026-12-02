@@ -38,6 +38,13 @@ class PlanRepository(private val db: ChittaDatabase, private val ledger: LedgerR
         BudgetWithLimits(b, limits)
     }
 
+    /** Phase 13b: a member's edit taken by the owner's phone. The budget and its category limits are replaced together, so a failure leaves neither half written. */
+    suspend fun saveBudgetWithLimits(b: Budget, limits: List<CategoryLimit>) = db.withTransaction {
+        db.budgets().upsert(b.toEntity())
+        db.budgets().deleteLimitsFor(b.id)
+        db.budgets().upsertLimits(limits.map { it.toEntity() })
+    }
+
     suspend fun restoreBudget(r: BudgetWithLimits) = db.withTransaction {
         db.budgets().upsert(r.budget.toEntity())
         db.budgets().upsertLimits(r.limits.map { it.toEntity() })

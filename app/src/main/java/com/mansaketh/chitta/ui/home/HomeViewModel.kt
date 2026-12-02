@@ -115,14 +115,16 @@ class HomeViewModel @Inject constructor(
     intake: com.mansaketh.chitta.intake.IntakeStore,
     /** Other members' balances, for the household line on the Cash check sheet (D309). */
     val household: com.mansaketh.chitta.cloud.HouseholdBalances,
+    /** Other members' shared entries that count in the budgets' Spent figure once the owner shares budgets (13b, D322). */
+    sharedEntries: com.mansaketh.chitta.cloud.SharedBudgetEntries,
 ) : ViewModel() {
     /** Bank messages waiting for a look (the bell on Home). */
     val waiting: kotlinx.coroutines.flow.StateFlow<Int> = intake.pendingCount
 
-    private data class Raw(val entries: List<Transaction>, val budgets: List<Budget>, val objectives: List<Objective>, val categories: List<Category>, val accounts: List<Account>, val extras: NetWorthExtras = NetWorthExtras.NONE, val sinking: List<SinkingFund> = emptyList())
+    private data class Raw(val entries: List<Transaction>, val budgets: List<Budget>, val objectives: List<Objective>, val categories: List<Category>, val accounts: List<Account>, val extras: NetWorthExtras = NetWorthExtras.NONE, val sinking: List<SinkingFund> = emptyList(), val household: List<Transaction> = emptyList())
     private data class P(val layout: HomeLayout, val cash: Set<String>, val preferCash: Boolean, val heroId: String?, val firstDay: DayOfWeek)
 
-    private val raw = combine(combine(ledger.observeAll(), plan.observeBudgets(), plan.observeObjectives(), categoryRepo.observeAll(), accountRepo.observeAll()) { e, b, o, c, a -> Raw(e, b, o, c, a) }, netWorthInputs.extras, plan.observeSinkingFunds()) { r, x, s -> r.copy(extras = x, sinking = s) }
+    private val raw = combine(combine(ledger.observeAll(), plan.observeBudgets(), plan.observeObjectives(), categoryRepo.observeAll(), accountRepo.observeAll()) { e, b, o, c, a -> Raw(e, b, o, c, a) }, netWorthInputs.extras, plan.observeSinkingFunds(), sharedEntries.observe()) { r, x, s, hh -> r.copy(extras = x, sinking = s, household = hh) }
     private val choices = combine(prefs.homeLayout, prefs.cashAccounts, prefs.preferCash, prefs.heroBudgetId, prefs.firstDay) { l, c, pc, h, f -> P(l, c, pc, h, f) }
 
     val ui: StateFlow<HomeUi> = combine(raw, choices) { r, p -> compute(r, p) }
@@ -134,7 +136,7 @@ class HomeViewModel @Inject constructor(
     private fun compute(r: Raw, p: P): HomeUi {
         val now = clock.nowMs()
         val zone = clock.zone()
-        val top = HomeFigures.top(r.entries, r.budgets, r.objectives, r.categories, r.accounts, r.sinking, p.cash, p.preferCash, p.heroId, now, zone)
+        val top = HomeFigures.top(r.entries, r.budgets, r.objectives, r.categories, r.accounts, r.sinking, p.cash, p.preferCash, p.heroId, now, zone, r.household)
         val hero = top.hero
         val period = top.period
         val cash = top.cash
@@ -158,7 +160,7 @@ class HomeViewModel @Inject constructor(
             HomeSection.Budgets -> {
                 val live = r.budgets.filter { !it.archived }
                 val chosen = live.filter { it.pinned }.ifEmpty { live.take(3) }
-                SectionData.BudgetsData(chosen.map { b -> BudgetRowData(b, Budgets.summarize(b, Budgets.periodAt(b, now, zone), r.entries, r.categories, now, zone)) })
+                SectionData.BudgetsData(chosen.map { b -> BudgetRowData(b, Budgets.summarize(b, Budgets.periodAt(b, now, zone), if (r.household.isEmpty()) r.entries else r.entries + r.household, r.categories, now, zone)) })
             }
             HomeSection.Balances -> {
                 val balances = Balances.balances(r.entries)

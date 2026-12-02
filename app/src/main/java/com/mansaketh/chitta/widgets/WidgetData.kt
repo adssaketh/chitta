@@ -27,6 +27,7 @@ interface WidgetEntryPoint {
     fun uiPrefs(): UiPrefs
     fun security(): SecurityPrefs
     fun clock(): Clock
+    fun sharedBudgetEntries(): com.mansaketh.chitta.cloud.SharedBudgetEntries
 }
 
 object WidgetData {
@@ -48,6 +49,7 @@ object WidgetData {
             preferCash = e.uiPrefs().preferCash.value,
             heroBudgetId = e.uiPrefs().heroBudgetId.value,
             nowMs = now, zone = e.clock().zone(),
+            householdEntries = e.sharedBudgetEntries().current(),
         )
         val sec = e.security()
         WidgetLines.of(figures, hidden = sec.hideAmounts.value || sec.lockEnabled.value)
